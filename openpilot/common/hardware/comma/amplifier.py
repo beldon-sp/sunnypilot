@@ -75,6 +75,7 @@ class Amplifier:
 
   def __init__(self, debug=False):
     self.debug = debug
+    self._absent = False
 
   def _get_shutdown_config(self, amp_disabled: bool) -> AmpConfig:
     return AmpConfig("Global shutdown", 0b0 if amp_disabled else 0b1, 0x51, 7, 0b10000000)
@@ -94,6 +95,12 @@ class Amplifier:
 
   def set_configs(self, configs: list[AmpConfig]) -> bool:
     # retry in case panda is using the amp
+    # C3L ships without the speaker amp: every access NACKs and one call
+    # burns ~12s of retries plus a burst of "i2c error :-107" on bus 0
+    # (shared with INA231). after a full retry exhaustion the chip is
+    # provably absent, so cache that and skip all future attempts.
+    if self._absent:
+      return False
     tries = 15
     backoff = 0.
     for i in range(tries):
@@ -104,6 +111,7 @@ class Amplifier:
         backoff += 0.1
         time.sleep(backoff)
         print(f"Failed to set amp config, {tries - i - 1} retries left")
+    self._absent = True
     return False
 
   def set_global_shutdown(self, amp_disabled: bool) -> bool:
