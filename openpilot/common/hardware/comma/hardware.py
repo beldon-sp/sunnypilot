@@ -248,13 +248,7 @@ class HardwareComma(HardwareBase):
     return self.get_modem_state().get('temperatures', [])
 
   def get_current_power_draw(self):
-    try:
-      return (self.read_param_file("/sys/class/hwmon/hwmon1/power1_input", int) / 1e6)
-    except Exception:
-      # C3L: INA231 absent/defective, ina2xx driver unbound at boot by agnos
-      # (boot.sh sanity check). hardwared polls this every second and has no
-      # try/except of its own, so return 0 instead of crash-looping it.
-      return 0.0
+    return (self.read_param_file("/sys/class/hwmon/hwmon1/power1_input", int) / 1e6)
 
   def get_som_power_draw(self):
     return (self.read_param_file("/sys/class/power_supply/bms/voltage_now", int) * self.read_param_file("/sys/class/power_supply/bms/current_now", int) / 1e12)
