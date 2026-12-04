@@ -44,7 +44,11 @@ class LatControlTorque(LatControl):
     # via CP.lateralTuning.torque.ki on carrot's fork; this fork carries its KI
     # in the controller, not CP) - see opendbc.car.byd.interface._get_params
     ki = 0.0 if CP.brand == 'byd' else KI
-    self.pid = PIDController([INTERP_SPEEDS, KP_INTERP], ki, rate=1/self.dt)
+    # v3 (byd): road log shows low-speed limit-cycle weave (smooth desired
+    # curvature, zero torque saturation, large reversing torque) -> cut the BYD
+    # gain schedule to 0.7x to damp the overshoot. Stock cars keep KP_INTERP.
+    kp_interp = [0.7 * g for g in KP_INTERP] if CP.brand == 'byd' else KP_INTERP
+    self.pid = PIDController([INTERP_SPEEDS, kp_interp], ki, rate=1/self.dt)
     self.update_limits()
     self.steering_angle_deadzone_deg = self.torque_params.steeringAngleDeadzoneDeg
     self.lat_accel_request_buffer_len = int(LAT_ACCEL_REQUEST_BUFFER_SECONDS / self.dt)
