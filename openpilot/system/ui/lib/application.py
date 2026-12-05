@@ -197,6 +197,9 @@ def _opfont_filename(inter_filename: str, lang_code: str) -> str:
 
 _NON_LATIN_RE = re.compile(r"[฀-๿ᄀ-ᇿ⺀-㆏㐀-鿿가-힯豈-﫿︰-﹏＀-￯]")
 FALLBACK_ATLAS_MAX_CODEPOINTS = 2000
+# Wait this long after the last finger movement before baking, so an expensive atlas rebuild
+# never lands during a drag or the post-lift fling (only once the scroll has settled).
+FALLBACK_REBAKE_GRACE = 0.3
 
 
 class TextAlignment(IntEnum):
@@ -447,6 +450,13 @@ class GuiApplication(GuiApplicationExt):
     # Baking an atlas costs 108-233 ms on tizi against a 50 ms frame budget, so it is only
     # ever allowed off-road. Onroad the queue just accumulates and unbaked glyphs draw as '?'.
     self.allow_font_rebake: bool = True
+    # The bake is also forbidden while the user is actively touching the screen: a 108-233 ms
+    # rebake stalls the render loop mid-drag, so the next resumed frame swallows the queued
+    # touch events and the content leaps to the finger -- the intermittent "scroll jump" seen
+    # on every settings page. Track finger state to defer the bake until the gesture settles.
+    self._touch_down: bool = False
+    self._slot_down: dict[int, bool] = {}
+    self._last_touch_motion_t: float = 0.0
     self._width = width if width is not None else GuiApplication._default_width()
     self._height = height if height is not None else GuiApplication._default_height()
 
@@ -858,6 +868,7 @@ class GuiApplication(GuiApplicationExt):
         self._mouse_events = self._mouse.get_events()
         if len(self._mouse_events) > 0:
           self._last_mouse_event = self._mouse_events[-1]
+          self._note_touch_activity(self._mouse_events)
 
         # Skip rendering when screen is off
         if not self._should_render:
@@ -1024,9 +1035,26 @@ class GuiApplication(GuiApplicationExt):
 
     return self._fallback_fonts[language]
 
+  def _note_touch_activity(self, events: list[MouseEvent]) -> None:
+    now = time.monotonic()
+    for ev in events:
+      self._slot_down[ev.slot] = ev.left_down
+      if ev.left_down:
+        self._last_touch_motion_t = now
+    self._touch_down = any(self._slot_down.values())
+
+  def _font_rebake_blocked(self) -> bool:
+    return self._touch_down or (time.monotonic() - self._last_touch_motion_t) < FALLBACK_REBAKE_GRACE
+
   def _rebake_pending_fallback(self) -> None:
     # imported here: both modules import font_fallback from this one
     from openpilot.system.ui.lib import text_measure, wrap_text
+
+    # Defer while the finger is down or just lifted. Baking costs 100-230 ms; doing it mid-gesture
+    # freezes the render loop and makes the list leap to the finger on the next frame (the scroll
+    # "jump"). The pending set is left untouched, so glyphs bake in one pass once the scroll settles.
+    if self._font_rebake_blocked():
+      return
 
     if not self._fallback_pending or not self.allow_font_rebake:
       # Onroad: leave the queue alone so these glyphs get baked next time we are parked.
