@@ -43,13 +43,14 @@ class LatControlTorque(LatControl):
     # vendor parity (byd): the vendor lateral PID has NO integrator (ki=0, set
     # via CP.lateralTuning.torque.ki on carrot's fork; this fork carries its KI
     # in the controller, not CP) - see opendbc.car.byd.interface._get_params
-    # v6 (byd, 2026-12-05 road log): ki=0 leaves a residual ~0.07 m right bias
-    # on straights (laneOff -0.07 m) that can never converge without an
-    # integrator. Enable a small integrator at 0.1x stock KI for BYD only.
-    # Anti-windup: PIDController clamps i to the output limits, and
-    # freeze_integrator below already covers steeringPressed / vEgo<5 /
-    # steer_limited_by_safety. A/B: set back to 0.0 if low-speed weave returns.
-    ki = 0.1 * KI if CP.brand == 'byd' else KI
+    # v7 (byd, 2026-12-05 P0 修复): ki=0 满轨病理实锤（19/5 t≈314.8: 44kph、
+    # R=-352m、转角≈0、tq=+300 持续满轨；v3/v4a/v4b 弯道饱和数千帧），弯道
+    # 系统性右偏 0.2~0.55m 与路面横坡恒值扰动同源。v6 用 0.1x KI，现升到
+    # 0.2x：常值扰动 ~30s 收敛（0.1x 需 ~60s，短弯吃不满）。抗饱和：
+    # PIDController 将 i 钳位在输出限位内，freeze_integrator 覆盖
+    # steeringPressed / vEgo<5 / steer_limited_by_safety。
+    # A/B 回退: 0.0 = v6 之前，0.1 = v6，0.2 = v7。
+    ki = 0.2 * KI if CP.brand == 'byd' else KI
     # v3 (byd): road log shows low-speed limit-cycle weave (smooth desired
     # curvature, zero torque saturation, large reversing torque) -> cut the BYD
     # gain schedule to 0.7x to damp the overshoot. Stock cars keep KP_INTERP.
