@@ -44,6 +44,13 @@ _TURNING_ACC_BP = [1.5, 2.3, 3.]  # absolute value of current lat acc
 _LEAVING_ACC = 0.5  # Conformable acceleration to regain speed while leaving a turn.
 
 
+# v4a: BYD-only scale. The stock SCC-Vision thresholds (1.3 / 1.6 m/s^2 lat
+# accel) mean gentle/moderate curves are NEVER recognised, so OP accelerates
+# back to cruise through them ("右转加速过快 / 弯道不减速"). A 0.55 scale drops
+# the lat-accel gates to ~0.7 / ~0.9 m/s^2 so curves actually decelerate.
+_BYD_TH_SCALE = 0.55
+
+
 class SmartCruiseControlVision:
   v_target: float = 0
   a_target: float = 0.
@@ -52,7 +59,7 @@ class SmartCruiseControlVision:
   output_v_target: float = V_CRUISE_UNSET
   output_a_target: float = 0.
 
-  def __init__(self):
+  def __init__(self, brand: str = ""):
     self.params = Params()
     self.frame = -1
     self.long_enabled = False
@@ -65,6 +72,15 @@ class SmartCruiseControlVision:
     self.state = VisionState.disabled
     self.current_lat_acc = 0.
     self.max_pred_lat_acc = 0.
+
+    sc = _BYD_TH_SCALE if brand == "byd" else 1.0
+    self.th_entering_pred = _ENTERING_PRED_LAT_ACC_TH * sc
+    self.th_abort_pred = _ABORT_ENTERING_PRED_LAT_ACC_TH * sc
+    self.th_turning = _TURNING_LAT_ACC_TH * sc
+    self.th_leaving = _LEAVING_LAT_ACC_TH * sc
+    self.th_finish = _FINISH_LAT_ACC_TH * sc
+    self.bp_entering_decel = [b * sc for b in _ENTERING_SMOOTH_DECEL_BP]
+    self.bp_turning_acc = [b * sc for b in _TURNING_ACC_BP]
 
   def get_a_target_from_control(self) -> float:
     return self.a_target
@@ -115,7 +131,7 @@ class SmartCruiseControlVision:
           if self.v_ego <= MIN_V:
             pass
           # If significant lateral acceleration is predicted ahead, then move to Entering turn state.
-          elif self.max_pred_lat_acc >= _ENTERING_PRED_LAT_ACC_TH:
+          elif self.max_pred_lat_acc >= self.th_entering_pred:
             self.state = VisionState.entering
 
         # OVERRIDING
@@ -126,25 +142,25 @@ class SmartCruiseControlVision:
         # ENTERING
         elif self.state == VisionState.entering:
           # Transition to Turning if current lateral acceleration is over the threshold.
-          if self.current_lat_acc >= _TURNING_LAT_ACC_TH:
+          if self.current_lat_acc >= self.th_turning:
             self.state = VisionState.turning
           # Abort if the predicted lateral acceleration drops
-          elif self.max_pred_lat_acc < _ABORT_ENTERING_PRED_LAT_ACC_TH:
+          elif self.max_pred_lat_acc < self.th_abort_pred:
             self.state = VisionState.enabled
 
         # TURNING
         elif self.state == VisionState.turning:
           # Transition to Leaving if current lateral acceleration drops below a threshold.
-          if self.current_lat_acc <= _LEAVING_LAT_ACC_TH:
+          if self.current_lat_acc <= self.th_leaving:
             self.state = VisionState.leaving
 
         # LEAVING
         elif self.state == VisionState.leaving:
           # Transition back to Turning if current lateral acceleration goes back over the threshold.
-          if self.current_lat_acc >= _TURNING_LAT_ACC_TH:
+          if self.current_lat_acc >= self.th_turning:
             self.state = VisionState.turning
           # Finish if current lateral acceleration goes below a threshold.
-          elif self.current_lat_acc < _FINISH_LAT_ACC_TH:
+          elif self.current_lat_acc < self.th_finish:
             self.state = VisionState.enabled
 
     # DISABLED
@@ -169,11 +185,11 @@ class SmartCruiseControlVision:
     # ENTERING
     elif self.state == VisionState.entering:
       # when not overshooting, target a smooth deceleration in preparation for a sharp turn to come.
-      a_target = np.interp(self.max_pred_lat_acc, _ENTERING_SMOOTH_DECEL_BP, _ENTERING_SMOOTH_DECEL_V)
+      a_target = np.interp(self.max_pred_lat_acc, self.bp_entering_decel, _ENTERING_SMOOTH_DECEL_V)
     # TURNING
     elif self.state == VisionState.turning:
       # When turning, we provide a target acceleration that is comfortable for the lateral acceleration felt.
-      a_target = np.interp(self.current_lat_acc, _TURNING_ACC_BP, _TURNING_ACC_V)
+      a_target = np.interp(self.current_lat_acc, self.bp_turning_acc, _TURNING_ACC_V)
     # LEAVING
     elif self.state == VisionState.leaving:
       # When leaving, we provide a comfortable acceleration to regain speed.
