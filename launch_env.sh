@@ -43,4 +43,11 @@ export DISABLE_DRIVER=1
 # default (the env route alone proved unreliable on carrot's device).
 export SKIP_FW_QUERY=1
 
+# BYD clone runs AGNOS 20.6.106 (post-Weston, no compositor): pyray presents
+# directly via GBM/msm_drm with no vblank/TE-synced page flip, so at 60fps
+# scrolling tears (upstream commaai/openpilot#36515; comma's own mitigation is
+# {'tizi': 20}). Verified on device 2026-12-05: 60fps tears, 20/30fps clean.
+# 30fps is tear-free and visibly smoother than 20 -> fixed at 30.
+export FPS=30
+
 export STAGING_ROOT="/data/safe_staging"
