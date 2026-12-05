@@ -17,7 +17,7 @@ from openpilot.system.ui.lib.application import gui_app, MousePos
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.system.ui.widgets.html_render import HtmlRenderer
-from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
+from openpilot.system.athena.registration import is_registered_device
 
 
 class ReviewTermsPage(TermsPage, NavScroller):
@@ -136,7 +136,7 @@ class PairBigButton(BigButton):
     dlg: BigDialog | PrimeScroller
     if not system_time_valid():
       dlg = BigDialog("", tr("Please connect to Wi-Fi to complete initial pairing."))
-    elif UNREGISTERED_DONGLE_ID == (ui_state.params.get("DongleId") or UNREGISTERED_DONGLE_ID):
+    elif not is_registered_device():
       dlg = BigDialog("", tr("Device must be registered with the comma.ai backend to pair."))
     else:
       dlg = PrimeScroller()

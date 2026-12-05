@@ -32,7 +32,7 @@ class SunnylinkInfo(Widget):
     max_width = int(self._rect.width - 20)
     self.device_id_header = UnifiedLabel(tr("device id"), 48, max_width=max_width, text_color=header_color,
                                          font_weight=FontWeight.DISPLAY, shimmer=True)
-    self.device_id_text = UnifiedLabel(UNREGISTERED_SUNNYLINK_DONGLE_ID, 32, max_width=max_width, text_color=subheader_color,
+    self.device_id_text = UnifiedLabel(tr("N/A"), 32, max_width=max_width, text_color=subheader_color,
                                        font_weight=FontWeight.ROMAN, scroll=True)
 
     self.sponsor_header = UnifiedLabel(tr("sponsor tier"), 48, max_width=max_width, text_color=header_color,
@@ -94,7 +94,8 @@ class SunnylinkLayoutMici(NavScroller):
     self._sunnylink_uploader_toggle.set_visible(self._sunnylink_enabled)
     self.handle_backup_restore_progress()
 
-    self._sunnylink_info.device_id_text.set_text(ui_state.params.get("SunnylinkDongleId") or UNREGISTERED_SUNNYLINK_DONGLE_ID)
+    sl_dongle_id = ui_state.params.get("SunnylinkDongleId") or ""
+    self._sunnylink_info.device_id_text.set_text(tr("N/A") if sl_dongle_id in ("", UNREGISTERED_SUNNYLINK_DONGLE_ID) else sl_dongle_id)
     self._sunnylink_info.sponsor_text.set_text(ui_state.sunnylink_state.get_sponsor_tier().name.lower() or "N/A")
     self._sunnylink_info.set_visible(self._sunnylink_enabled)
 

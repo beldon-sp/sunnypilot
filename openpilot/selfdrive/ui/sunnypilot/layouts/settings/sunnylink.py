@@ -212,6 +212,12 @@ class SunnylinkLayout(Widget):
   def _get_sunnylink_dongle_id() -> str:
     return ui_state.params.get("SunnylinkDongleId") or tr("N/A")
 
+  @staticmethod
+  def _display_sunnylink_dongle_id() -> str:
+    # display-only: keep the raw sentinel for logic checks, show N/A instead
+    dongle_id = ui_state.params.get("SunnylinkDongleId")
+    return dongle_id if dongle_id and dongle_id != UNREGISTERED_SUNNYLINK_DONGLE_ID else tr("N/A")
+
   def _handle_pair_btn(self, sponsor_pairing: bool = False):
     sunnylink_dongle_id = self._get_sunnylink_dongle_id()
     if sunnylink_dongle_id == UNREGISTERED_SUNNYLINK_DONGLE_ID:
@@ -336,7 +342,7 @@ class SunnylinkLayout(Widget):
   def _update_state(self):
     super()._update_state()
     self._sunnylink_enabled = ui_state.params.get_bool("SunnylinkEnabled")
-    self._sunnylink_toggle.set_right_value(tr("Dongle ID") + ": " + self._get_sunnylink_dongle_id())
+    self._sunnylink_toggle.set_right_value(tr("Dongle ID") + ": " + self._display_sunnylink_dongle_id())
     self._sunnylink_toggle.action_item.set_enabled(not ui_state.is_onroad())
     self._sunnylink_toggle.action_item.set_state(self._sunnylink_enabled)
     self._sunnylink_uploader_toggle.action_item.set_enabled(self._sunnylink_enabled)

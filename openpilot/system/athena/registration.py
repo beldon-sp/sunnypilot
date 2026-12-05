@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import secrets
 from pathlib import Path
 
 from openpilot.common.params import Params
@@ -9,9 +10,21 @@ from openpilot.common.swaglog import cloudlog
 
 UNREGISTERED_DONGLE_ID = "UnregisteredDevice"
 
+# locally generated ids mimic the comma dongle-id shape (16 chars) while
+# excluding visually ambiguous characters (I/L/O/0/1)
+_DONGLE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def _generate_local_dongle_id() -> str:
+  return "".join(secrets.choice(_DONGLE_ALPHABET) for _ in range(16))
+
+
 def is_registered_device() -> bool:
-  dongle = Params().get("DongleId")
-  return dongle not in (None, UNREGISTERED_DONGLE_ID)
+  # BYD C3L clone: registration with the comma.ai backend is skipped by
+  # design and any stored DongleId (including a locally generated one) is
+  # not a comma.ai registration — always report unregistered so comma API
+  # consumers (prime_state, trips, firehose) keep short-circuiting.
+  return False
 
 
 def register(show_spinner=False) -> str | None:
@@ -19,10 +32,14 @@ def register(show_spinner=False) -> str | None:
   BYD C3L clone: registration with the comma.ai backend is skipped
   entirely — there is no usable IMEI and pilotauth is unreachable,
   so the original flow would block startup forever. A cached dongle
-  id (params or /persist) is still honored.
+  id (params or /persist) is still honored; otherwise a stable local
+  id (16 chars, comma dongle-id shape) is generated once so the UI
+  and loggerd route names get a proper device identifier instead of
+  the "UnregisteredDevice" sentinel. A stored sentinel value from
+  older builds is migrated to a fresh local id.
 
-  With an unregistered device, manager skips athenad and the
-  uploader, and the UI skips the prime API calls.
+  is_registered_device() always returns False: manager skips athenad
+  and the uploader, and comma API consumers keep short-circuiting.
   """
   params = Params()
 
@@ -32,9 +49,9 @@ def register(show_spinner=False) -> str | None:
     with open(Paths.persist_root()+"/comma/dongle_id") as f:
       dongle_id = f.read().strip()
 
-  if dongle_id is None:
-    dongle_id = UNREGISTERED_DONGLE_ID
-    cloudlog.warning("skipping device registration with comma.ai backend")
+  if dongle_id in (None, "", UNREGISTERED_DONGLE_ID):
+    dongle_id = _generate_local_dongle_id()
+    cloudlog.warning("skipping device registration with comma.ai backend, using locally generated dongle id")
 
   if dongle_id:
     params.put("DongleId", dongle_id, block=True)
