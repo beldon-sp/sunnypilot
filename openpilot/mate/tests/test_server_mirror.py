@@ -50,6 +50,7 @@ class TestWsMirror:
   def test_enable_pushes_binary_and_sentinel_lifecycle(self, mirror_paths, fresh_hub):
     png_path, active_path = mirror_paths
     hub = fresh_hub
+    hub.push_enabled = True  # mirror 广播受推送闸门控（add-mate-toggle D2），本用例验广播期行为
 
     async def body():
       client = TestClient(TestServer(_app()))

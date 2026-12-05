@@ -49,7 +49,10 @@ control/plan/loc/gps/map/model/dmodel/odom/calib/params，见 poller.py v5 小�
 API.md §5.3）。v6.3（additive）：frame 新增 road 段（modelV2 道路几何栅格采样，
 快照与 frame 同源同函数，见 poller.py road 小节与 API.md §5.4）。v6.4（additive）：
 快照新增 naviGps 段（carrotNavi.vehicle 手机定位复述，仅供与 gps 段对照排障，
-不广播不补发，present=false 时不更新——段 ts 变旧即手机无新定位）。旧客户端按既有
+不广播不补发，present=false 时不更新——段 ts 变旧即手机无新定位）。v6.5（additive，
+add-mate-toggle）：新增 pushState 广播（推送 gate 翻转通知，恒通：绕过 gate 与 kinds
+过滤，不进 replay/快照）；hello.data 新增 push 字段（当前推送开关态）；MatePushEnabled
+=0 时除 pushState 外广播与 mirror 全停，/state /health /param_set 不受影响。旧客户端按既有
 约定忽略未知段/未知字段即可，无破坏性变更。历史：v5 = params 读写 API（双向控制）；
 v4 = frame 增加 carrot 段；v3 = kind 收窄 + 2Hz frame（v3 客户端收到版本不符的
 error 后自行停止重连）。
@@ -232,6 +235,8 @@ PARAMS_WHITELIST: dict[str, ParamSpec] = {
                                "直播旁路开关（拉起 stream_encoderd+webrtcd；旁路与驾驶路径物理隔离）"),
   "UiMirrorEnabled": ParamSpec("bool", None, None, False, "misc",
                                "车机屏幕镜像抓帧（10fps PNG /dev/shm，仅在有客户端订阅时消耗 CPU）"),
+  "MatePushEnabled": ParamSpec("bool", None, None, False, "misc",
+                               "mate 推送门控（0=停止向手机发包，快照/健康检查保留，可远程拨回；进程总闸 MateEnabled 不开放）"),
 }
 
 
@@ -1021,6 +1026,10 @@ class Hub:
     self.snapshot: dict[str, dict] = {}  # kind -> 最新 data（GET /state 用）
     self._snapshot_lock = threading.Lock()
     self.start_time = time.monotonic()
+    self.push_enabled = False  # MatePushEnabled cached flag：poller 线程每轮写、事件循环读（bool 赋值原子）
+
+  def set_push(self, enabled: bool) -> None:
+    self.push_enabled = enabled
 
   def add_client(self, kinds) -> asyncio.Queue:
     q: asyncio.Queue = asyncio.Queue(maxsize=SLOW_CLIENT_QUEUE)
@@ -1103,8 +1112,11 @@ class Hub:
     self.loop.call_soon_threadsafe(self._broadcast, kind, payload)
 
   def _broadcast(self, kind: str, payload: str) -> None:
+    # pushState 恒通：推送 gate 与 kinds 订阅过滤都放行它——否则"关推送"的确认包自己发不出去
+    if kind != "pushState" and not self.push_enabled:
+      return
     for q, kinds in list(self.clients.items()):
-      if kind not in kinds:
+      if kind != "pushState" and kind not in kinds:
         continue
       try:
         if q.full():  # 慢客户端丢最旧（事件频率很低，正常不会触发）
@@ -1144,7 +1156,8 @@ async def ws_handler(request: web.Request):
   cloudlog.event("mate ws connected", n=len(hub.clients))
   await ws.send_str(_json_dumps({
     "type": "hello",
-    "data": {"service": "mate", "version": PROTOCOL_VERSION, "flavor": FLAVOR, "port": PORT, "kinds": list(ALL_KINDS)},
+    "data": {"service": "mate", "version": PROTOCOL_VERSION, "flavor": FLAVOR, "port": PORT, "kinds": list(ALL_KINDS),
+             "push": hub.push_enabled},
   }, ensure_ascii=False))
   for payload in hub.replay_snapshot():
     await ws.send_str(payload)
@@ -1268,6 +1281,9 @@ async def _mirror_broadcaster() -> None:
   last_ts = 0.0
   while True:
     await asyncio.sleep(UI_MIRROR_POLL_S)
+    if not hub.push_enabled:  # 推送闸关=连抓屏读盘都不做（add-mate-toggle D2）
+      last_ts = 0.0
+      continue
     if not hub.mirror_consumers:
       last_ts = 0.0
       continue
@@ -1299,7 +1315,7 @@ def main():
   except Exception:
     cloudlog.exception("mate: failed to set core affinity")
 
-  threading.Thread(target=MatePoller(hub.emit, hub.set_state).run, name="mate-poller", daemon=True).start()
+  threading.Thread(target=MatePoller(hub.emit, hub.set_state, hub.set_push).run, name="mate-poller", daemon=True).start()
 
   app = web.Application(middlewares=[auth_middleware])
   app.on_startup.append(_bind_loop)

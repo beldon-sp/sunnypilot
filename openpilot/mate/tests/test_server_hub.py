@@ -43,6 +43,7 @@ class TestHubSnapshot:
 
   def test_frame_reaches_only_subscribed_clients(self):
     hub = Hub()
+    hub.push_enabled = True  # 广播行为测试：显式开推送闸（add-mate-toggle 默认关）
     loop = asyncio.new_event_loop()
     hub.loop = loop
     try:
@@ -62,6 +63,7 @@ class TestHubSnapshot:
   def test_slow_client_drops_oldest_last_wins(self):
     # frame 是状态语义：队列满丢最旧 ≈ last-wins，最新状态总能进队
     hub = Hub()
+    hub.push_enabled = True  # 同上：显式开闸
     loop = asyncio.new_event_loop()
     hub.loop = loop
     try:
@@ -146,6 +148,82 @@ class TestWsAuth:
         assert msg == {"type": "error", "data": {"msg": "invalid token"}}
         assert (await ws.receive()).type == WSMsgType.CLOSE
       finally:
+        await client.close()
+
+    loop = asyncio.new_event_loop()
+    try:
+      loop.run_until_complete(run())
+    finally:
+      loop.close()
+
+
+class TestPushGate:
+  def test_frame_blocked_when_push_off(self):
+    # add-mate-toggle D2：gate 关 = 广播全停，但 set_state 快照照写
+    hub = Hub()
+    assert hub.push_enabled is False  # 默认关（与 MatePushEnabled 默认 "0" 对齐）
+    loop = asyncio.new_event_loop()
+    hub.loop = loop
+    try:
+      q = hub.add_client(ALL_KINDS)
+      hub.emit("frame", {"car": {"vEgo": 1.0}})
+      hub.emit("opstate", {"state": "disabled", "enabled": False, "active": False, "engageable": True})
+      for _ in range(2):
+        loop.run_until_complete(asyncio.sleep(0))
+      assert q.empty()
+      assert hub.state_snapshot()["data"]["opstate"]["data"]["state"] == "disabled"
+    finally:
+      loop.close()
+
+  def test_push_state_always_reaches(self):
+    # pushState 恒通：绕过推送 gate 与 kinds 订阅过滤（否则"关推送"的确认包自己发不出）
+    hub = Hub()
+    loop = asyncio.new_event_loop()
+    hub.loop = loop
+    try:
+      q = hub.add_client(("events",))  # 未订 pushState 的客户端也须收到
+      hub.emit("pushState", {"enabled": True})
+      for _ in range(2):
+        loop.run_until_complete(asyncio.sleep(0))
+      kind, payload = q.get_nowait()
+      assert kind == "pushState" and json.loads(payload)["data"]["enabled"] is True
+    finally:
+      loop.close()
+
+  def test_gate_flip_resumes_delivery(self):
+    hub = Hub()
+    loop = asyncio.new_event_loop()
+    hub.loop = loop
+    try:
+      q = hub.add_client(ALL_KINDS)
+      hub.emit("frame", {"seq": 1})
+      loop.run_until_complete(asyncio.sleep(0))
+      assert q.empty()
+      hub.set_push(True)
+      hub.emit("frame", {"seq": 2})
+      loop.run_until_complete(asyncio.sleep(0))
+      kind, payload = q.get_nowait()
+      assert kind == "frame" and json.loads(payload)["data"]["seq"] == 2
+    finally:
+      loop.close()
+
+
+class TestWsHelloPush:
+  def test_hello_contains_push_state(self):
+    async def run():
+      app = web.Application()
+      app.add_routes([web.get("/ws", ws_handler)])
+      client = TestClient(TestServer(app))
+      await client.start_server()
+      prev = server.hub.push_enabled
+      server.hub.push_enabled = True
+      try:
+        ws = await client.ws_connect("/ws")
+        msg = json.loads((await ws.receive()).data)
+        assert msg["type"] == "hello" and msg["data"]["push"] is True
+        await ws.close()
+      finally:
+        server.hub.push_enabled = prev
         await client.close()
 
     loop = asyncio.new_event_loop()

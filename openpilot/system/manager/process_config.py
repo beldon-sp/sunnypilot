@@ -101,6 +101,11 @@ def real_sensord(started: bool, params: Params, CP: car.CarParams) -> bool:
 def not_joystick(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not params.get_bool("JoystickDebugMode")
 
+def mate_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  # 服务级开关（add-mate-toggle D1）：manager 每秒求值，0 即杀进程、1 即拉起，零重启。
+  # 地图链路不经 mate（carrot_navi :7714 独立进程），本闸对导航数据接收零影响。
+  return params.get_bool("MateEnabled")
+
 def long_maneuver(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("LongitudinalManeuverMode")
 
@@ -262,7 +267,7 @@ procs += [
   PythonProcess("carrot_navi", "openpilot.selfdrive.carrot.carrot_navi", always_run, restart_if_crash=True),
 
   # LAN event push service (WebSocket/SSE :8083), see openpilot/mate/server.py
-  PythonProcess("mate", "openpilot.mate.server", always_run, restart_if_crash=True),
+  PythonProcess("mate", "openpilot.mate.server", mate_enabled, restart_if_crash=True),
 
   # carrot_man: 20Hz 聚合中枢（carrotNavi/carState → carrotMan min() 决策 + 7705 发现广播）
   PythonProcess("carrot_man", "openpilot.selfdrive.carrot.carrot_man", always_run, restart_if_crash=True),

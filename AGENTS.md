@@ -50,7 +50,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 主链路：`pandad`(CAN 收发) → `card`(车型接口/指纹/CarParams) → `carState` → `controlsd`/`selfdrived`/`plannerd`/`radard` → `carController` → panda safety → 执行器；`modeld`（NN）→ `modelV2` → planner；`locationd` 融合 IMU/GPS/轮速。
 - sunnypilot 扩展包 `openpilot/sunnypilot/`：models（模型选择/下载，stock 与 tinygrad 双 runner）、mapd（Go 二进制，OSM 瓦片 + `OsmProxyUrl` 代理注入）、mads、sunnylink、navd、livedelay。
 - carrot 移植 `openpilot/selfdrive/carrot/`：`carrot_navi` 永久占 TCP 7714 并经 cereal 发布导航数据；`carrot_man` 是 20Hz 聚合中枢（carrotNavi/carState → min() 决策 + 7705 发现广播），两者 `restart_if_crash=True`。
-- mate `openpilot/mate/server.py`：局域网 WebSocket/SSE 事件推送服务（:8083），API 文档在 `openpilot/mate/API.md`。
+- mate `openpilot/mate/server.py`：局域网 WebSocket/SSE 事件推送服务（:8083），API 文档在 `openpilot/mate/API.md`。两级设备端开关（默认双关）：`MateEnabled` 进程总闸（manager should_run 每秒求值，0=不拉起、:8083 不可达；不进 /param_set 白名单）+ `MatePushEnabled` 发包闸（poller ≤100ms 刷 Hub cached flag，关=广播/mirror 停但 /state /health /param_set 保留，pushState 恒通）。UI 在设置 → 导航 → 定制。地图链路不经 mate（carrot_navi :7714 独立），两闸均不影响导航数据接收。
 
 ### 车型接口（BYD）
 - 逻辑在 `opendbc_repo/opendbc/car/byd/`（interface / carstate / carcontroller / values / fingerprints / radar_*）。注意 opendbc_repo 是独立子模块。

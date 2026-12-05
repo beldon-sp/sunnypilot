@@ -3768,3 +3768,27 @@ msgstr "已用 {}%"
 msgid "✓ SUBSCRIBED"
 msgstr "已订阅"
 
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py
+msgid "Navigation"
+msgstr "导航"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/navigation.py
+msgid "Customize"
+msgstr "定制"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/navigation_sub_layouts/customization.py
+msgid "Companion Service"
+msgstr "互联服务"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/navigation_sub_layouts/customization.py
+msgid "Push to Phone"
+msgstr "车机数据下发"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/navigation_sub_layouts/customization.py
+msgid "When on, phones can connect to this service; turning it off does not affect navigation data."
+msgstr "开启后手机可连接本服务；关闭时地图数据接收不受影响。"
+
+#: openpilot/selfdrive/ui/sunnypilot/layouts/settings/navigation_sub_layouts/customization.py
+msgid "When on, sends status and data to connected phones; when off the service keeps running."
+msgstr "开启后向已连接手机下发状态与数据；关闭后服务照常运行。"

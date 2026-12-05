@@ -8,6 +8,7 @@ from openpilot.mate.poller import (
   FRAME_PERIOD_S,
   ROAD_DISTS,
   FrameTicker,
+  MatePoller,
   RoadLineGate,
   SoundTracker,
   backup_snapshot,
@@ -827,3 +828,25 @@ class TestCalibParamsSnapshots:
     json.dumps(params_snapshot(log.LateralTorqueParameters.new_message(),
                                log.LateralDelay.new_message(),
                                log.VehicleParameters.new_message()))
+
+
+class TestPushTick:
+  # add-mate-toggle D2/D3：每轮刷 Hub flag + 翻转时 emit pushState（首轮静默——状态由 hello 给出）
+  def test_tick_sets_flag_and_detects_flip(self):
+    received: list[tuple] = []
+    flags: list[bool] = []
+    poller = MatePoller(emit=lambda kind, data: received.append((kind, data)), set_push=flags.append)
+
+    assert poller._push_tick(False) is False
+    assert flags == [False] and received == []  # 首轮不通知
+
+    assert poller._push_tick(True) is True
+    assert flags == [False, True] and received == [("pushState", {"enabled": True})]
+
+    assert poller._push_tick(True) is False
+    assert len(flags) == 3 and len(received) == 1  # 无翻转不发
+
+  def test_tick_without_set_push_still_tracks(self):
+    poller = MatePoller(emit=lambda kind, data: None)
+    assert poller._push_tick(True) is False
+    assert poller._push_tick(False) is True  # set_push=None 时仍追踪 prev（纯 API 模式无副作用）

@@ -143,6 +143,30 @@ class TestParamSet:
 
     _run(body())
 
+  def test_set_mate_push_enabled(self, params_dir):
+    # add-mate-toggle 4.2：推送闸对手机开放（offroad_only=False，驾驶中也可拨）
+    async def go():
+      client = await _client()
+      try:
+        resp = await client.post("/param_set", json={"name": "MatePushEnabled", "value": True})
+        assert resp.status == 200
+        body = await resp.json()
+        assert body["ok"] and body["value"] is True
+      finally:
+        await client.close()
+    _run(go())
+
+  def test_set_mate_enabled_rejected(self, params_dir):
+    # 进程总闸有意不进白名单——设备端保留（spec: 手机无法远程开关服务）
+    async def go():
+      client = await _client()
+      try:
+        resp = await client.post("/param_set", json={"name": "MateEnabled", "value": True})
+        assert resp.status == 403
+      finally:
+        await client.close()
+    _run(go())
+
   def test_set_whitelist_rejected(self, params_dir):
     async def body():
       client = await _client()
@@ -203,7 +227,8 @@ class TestWhitelistShape:
   def test_no_other_params_leak(self):
     # 防扩散：白名单严格收敛，不得混入无关 key
     assert "MateToken" not in server.PARAMS_WHITELIST
-    assert len(server.PARAMS_WHITELIST) == 23  # 21 既有键 + IsLiveStreaming + UiMirrorEnabled
+    assert "MateEnabled" not in server.PARAMS_WHITELIST  # 进程总闸留设备端（信任边界，D4）
+    assert len(server.PARAMS_WHITELIST) == 24  # 21 既有键 + IsLiveStreaming + UiMirrorEnabled + MatePushEnabled
 
   def test_no_credential_like_keys(self):
     # 凭据类键永远不得进入白名单（写通道只对控行为）
@@ -320,7 +345,7 @@ class TestWhitelistSchema:
   """v6.1 W4 schema 化元测试：白名单本身的结构完整性。"""
 
   def test_spec_integrity(self):
-    assert len(server.PARAMS_WHITELIST) == 23  # 21 既有键 + IsLiveStreaming + UiMirrorEnabled
+    assert len(server.PARAMS_WHITELIST) == 24  # 21 既有键 + IsLiveStreaming + UiMirrorEnabled + MatePushEnabled
     for name, spec in server.PARAMS_WHITELIST.items():
       assert spec.kind in ("bool", "int", "float"), name
       assert spec.group in server.PARAM_GROUPS, name
@@ -331,7 +356,7 @@ class TestWhitelistSchema:
     for name in ("AutoLaneChangeTimer", "Mads", "LongitudinalPersonality"):
       assert server.PARAMS_WHITELIST[name].offroad_only is True, name
     # 导航闸门/直播旁路键任意时刻可写
-    for name in ("NaviGuidedLaneChangeEnabled", "IsLiveStreaming", "ExperimentalMode"):
+    for name in ("NaviGuidedLaneChangeEnabled", "IsLiveStreaming", "ExperimentalMode", "MatePushEnabled"):
       assert server.PARAMS_WHITELIST[name].offroad_only is False, name
 
   def test_groups_covered(self):

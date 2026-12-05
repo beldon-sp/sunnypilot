@@ -328,6 +328,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
 
     // carrot (carrotpilot port): mate / carrot_navi / carrot_man
     {"MateToken", {PERSISTENT, STRING, ""}},
+    {"MateEnabled", {PERSISTENT | BACKUP, BOOL, "0"}},  // mate 进程总闸（manager should_run 每秒求值；0=daemon 不拉起，:8083 不可达）
+    {"MatePushEnabled", {PERSISTENT | BACKUP, BOOL, "0"}},  // mate 发包闸（0=停止向手机发包；/state /health /param_set 保留，pushState 恒通）
     {"CarrotModeEnterSec", {PERSISTENT, INT, "3"}},
     {"CarrotModeExitSec", {PERSISTENT, INT, "10"}},
     {"ClusterNaviMapTheme", {PERSISTENT, INT, "1"}},

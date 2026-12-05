@@ -1098,10 +1098,23 @@ class SoundTracker:
 # ---------------- 采集线程 ----------------
 
 class MatePoller:
-  def __init__(self, emit, set_state=None):
+  def __init__(self, emit, set_state=None, set_push=None):
     self.emit = emit  # emit(kind: str, data: dict)，server.Hub 提供，线程安全
     self.set_state = set_state  # set_state(kind, data)，维护 /state 快照，可选
+    self.set_push = set_push  # set_push(bool)，同步推送 gate cached flag，可选（add-mate-toggle D2）
     self.road_gate = RoadLineGate()  # v6.3 road 段逐线 probs 滞回状态
+    self._push_prev: bool | None = None
+
+  def _push_tick(self, push_now: bool) -> bool:
+    """每轮把 MatePushEnabled 刷进 Hub flag，翻转时 emit pushState 通知
+    （首轮不发：连接期状态由 hello 的 push 字段给出）。"""
+    changed = self._push_prev is not None and push_now != self._push_prev
+    self._push_prev = push_now
+    if self.set_push is not None:
+      self.set_push(push_now)
+    if changed:
+      self.emit("pushState", {"enabled": push_now})
+    return changed
 
   def run(self):
     sm = messaging.SubMaster(SERVICES)
@@ -1125,6 +1138,9 @@ class MatePoller:
         self.set_state("services", services_status(sm))
         if sm.updated["pandaStates"]:
           self.set_state("panda", panda_payload(sm["pandaStates"]))
+
+      # 推送 gate flag 刷新 + 翻转通知（add-mate-toggle D2/D3，≤100ms 粒度）
+      self._push_tick(params.get_bool("MatePushEnabled"))
 
       if sm.updated["onroadEvents"]:
         events_map, payload = diff_events(events_map, [event_to_dict(e) for e in sm["onroadEvents"]])

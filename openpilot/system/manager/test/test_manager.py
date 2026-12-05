@@ -37,6 +37,22 @@ class TestManager(OpenpilotTestCase):
     # TODO: ensure there are blacklisted procs until we have a dedicated test
     assert len(BLACKLIST_PROCS), "No blacklisted procs to test not_run"
 
+  def test_mate_param_gate(self):
+    # add-mate-toggle D1: mate 改由 MateEnabled 参数门控（manager 每秒求值，0=停 1=起，零重启）。
+    # 只验 gate 函数与默认值，不真拉进程（ensure_running 的 stop/start 语义是 manager 原生行为，joystick 先例）。
+    params = Params()
+    mate = managed_processes['mate']
+    CP = car.CarParams.new_message()
+
+    assert params.get_bool("MateEnabled") is False  # 默认关（参数无值回退注册默认 "0"）
+    assert not mate.should_run(True, params, CP)
+
+    params.put_bool("MateEnabled", True, block=True)  # block 等待落盘（非阻塞写是异步线程，读缓存有竞态）
+    assert mate.should_run(True, params, CP) and mate.should_run(False, params, CP)  # 不受 onroad 态影响，原 always_run 语义
+
+    params.put_bool("MateEnabled", False, block=True)
+    assert not mate.should_run(True, params, CP)
+
   def test_set_params_with_default_value(self):
     params = Params()
     params.clear_all()

@@ -107,12 +107,13 @@ rm /data/params/d/MateToken                          # 关
 
 | type | 触发时机 | 说明 |
 |---|---|---|
-| `hello` | 连接建立后第一条 | `{"service":"mate","version":5,"flavor":"sunnypilot","port":8083,"kinds":[...]}`；`version` 供客户端探测能力，`flavor` 标识上游 fork（`sunnypilot` / `carrotpilot`），客户端据此区分数据面差异（如 `carrotMan` 与 SP 段的有无） |
+| `hello` | 连接建立后第一条 | `{"service":"mate","version":5,"flavor":"sunnypilot","port":8083,"kinds":[...],"push":<bool>}`；`version` 供客户端探测能力，`flavor` 标识上游 fork（`sunnypilot` / `carrotpilot`），客户端据此区分数据面差异（如 `carrotMan` 与 SP 段的有无）；`push`（v6.5）= 当前推送开关态，晚连客户端据此判定是否只会收到 `pushState`/响应而无数据包 |
 | `events` / `opstate` / `button` / `sound` / `frame` | 见 §4 | 事件/状态本体 |
 | `snapshot` | 响应 snapshot 请求 | 见 §5 |
 | `subscribed` | 响应 subscribe 请求 | `{"kinds":[...]}` 当前生效过滤 |
 | `error` | **鉴权失败**（v3 新增） | `{"msg":"invalid token"}`，随后连接关闭 |
 | `pong` | 响应 ping | `{"ts": <monotonic>}` |
+| `pushState` | `MatePushEnabled` 翻转（v6.5） | `{"enabled": <bool>}`。**恒通**：不受推送 gate 与 kinds 订阅过滤影响，确保"关推送"的确认包可达；不进 replay 快照，初始态由 `hello.push` 给出 |
 
 > **版本约定**：`hello.version` 升级代表 kind 集或语义变化。客户端**必须忽略未知
 > type**（未升级的客户端连 v3 服务会多收到 `frame` 消息，按此约定静默忽略即可），
@@ -769,6 +770,9 @@ offroad_only 写入门控（controls-safety 门禁）：
 - onroad 状态未知（poller 心跳缺失）→ **503**，宁可拒服务也不放行；
 - v5 既有 8 键（`NaviGuidedLaneChange*` / `NaviLaneChange*` / `CarrotRouteCurvatureEnabled` / `ExperimentalMode`）
   保持任意时刻可写，兼容既有客户端。
+- v6.5 追加 `MatePushEnabled`（bool，offroad_only=false，group=misc）：仅掐 mate 向客户端
+  发包的闸（`/state` `/health` 不受影响，`pushState` 通知恒通，mirror 推流同停）；
+  `MateEnabled`（进程总闸）有意**不**入白名单——启停决策保留在设备端信任边界。
 
 ### 10.2 `POST /command`（v6）
 
