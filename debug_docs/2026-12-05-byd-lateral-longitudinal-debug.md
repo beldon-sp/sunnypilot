@@ -207,3 +207,39 @@ route13=v0(06:52)、14/15=v1/v2、16=v2、17=v3(07:55)、18=v4a(08:14)、19=v4b(
 - 重启后 manager 正常，pandad packet version mismatch 为最老 swaglog 已有的固有启动噪音；无新增 Traceback。
 - **回滚**：`cp /data/hotfix_backup_20261205/*.py /data/openpilot/openpilot/selfdrive/controls/lib/` + 重启。
 - 未推 origin/byd-tici，No-Go 门禁不变；下次出车重点复测：SET 后纵向响应、低于巡航追赶提速、直道 laneOff（v6 ki）、红灯停点（未改，预期不变）。
+
+---
+
+## 11. 四维深挖（2026-12-05 晚第二轮：横向/纵向/转弯/雷达，脚本 analyze6/7/8）
+
+### 11.1 横向稳定性
+- **v5 是当天最稳版本**：直道 laneOff -0.002m（几乎完美）、转矩 chatter p95 398 tq/s（v0-v4b 均 770-1150）、latErr 0.118。chatter 与居中都在 v5 收敛。
+- **弯道系统性右偏 0.2~0.55m（新发现，方向无关）**：按曲率分桶，v4b 右弯 -0.235m；v5 双向 -0.35~-0.42m（样本 R≈145-167m、29-38kph）。直道无此偏 → 高侧向负载下出现方向无关右偏。疑似弯道内 lane line 检测偏移（模型自参考）或横向支撑不足，**需实车复核真伪**（仪表视角/摄像头）。
+- **近直道满轨饱和实锤（ki=0 病理）**：19/5 t≈314.8，44.4kph、R=-352m、转角≈-0.9°、**tq=+300 满轨持续**；v3/v4a/v4b 曲线内 |tq|≥290 帧各数千。ki=0 无法吸收常值扰动（侧风/路面拱度）→ 比例项硬扛到满轨。v6（0.1×ki）已部署，若复测仍满轨 → ki 提到 0.2~0.3× 或查 FF 增益。
+- 曲率符号约定：本 fork modelV2.action.desiredCurvature 与 steeringAngleDeg **异号为主（3416 vs 721）**，方向判读必须先对表。
+
+### 11.2 纵向稳定性
+- cmd jerk 逐版改善：p95 1.32(v0) → 0.94(v5)；|j|>2 计数 v4b 31 → v5 7。**命令层已经很平稳**。
+- 稳态巡航无前车窗口 aEgo：v4b 均值 -0.129/std 0.503（e2e 压制呼吸），v5 +0.015/0.280。v6 catchup gate（10:06 部署）预期进一步收敛，待复测。
+- OP 停车质量：maxDec -0.71 ~ -1.45 m/s²，柔和；有前车停车 gap 3.1~4.5m；无前车 e2e 停线无数据（待补采）。v5 1c 双 stop 窗口（340.8/342.8 等）是 v<0.5 阈值抖动伪影，非真实二次停车。
+- src 分布 v5 已均衡：e2e 60% / lead0 28% / cruise 12%。
+- 测量纪律：aEgo 差分 jerk 在日志采样率下噪声 ±14 m/s³ 级，**只能用 actuators.accel 命令差分做舒适性指标**。
+
+### 11.3 转弯 / 左转
+- 大转角段（|ang|>25°）OP 弯中减速 aMin -2.5 ~ -3.2 m/s²（v0 -3.24 最狠）——弯中减速偏大但物理合理；弯道减速来源待区分 SCC-M / e2e。
+- 转向灯窗口 latActive 全程保持（ Assist-less 正常），窗口内 laneOff v3/v4a -0.22m（右变道起始+右弯主导，非异常）。
+- disengage 9 次、多数 cause='other'（非刹车/大打轮/cancel）——建议下次出车抓现场确认退出路径。
+
+### 11.4 雷达
+- leadOne 几乎全为 vision-only（radar matched 0.6~9.1%）——0x109 合成 lead 出场率低，跟车决策实际由视觉主导。
+- dRel 跳变（|Δd|>5m/0.5s）共 588 次（v4b/v5 各 110+）：track 换车/身份切换频繁，**但与 cmd-jerk 耦合 0%**——仲裁层已吸收，未转化为纵向冲击，降级为观察项。
+- radar ghost（雷达有、视觉无，prob<0.3）仅 6~18 帧——误检极少。
+
+### 11.5 拟人化优先级（下一轮迭代）
+| 优先级 | 项目 | 动作 |
+|---|---|---|
+| P0 | 弯道右偏 0.2~0.55m | 实车复核真伪；真偏→查弯道 FF/latAccelFactor 拟合；伪偏→model lane 检测置信度 |
+| P0 | 近直道满轨饱和（ki=0 病理） | v6 复测；仍满轨→ki 0.2~0.3× A/B |
+| P1 | e2e 停线余量（压斑马线） | v2_capture 增采 modelV2.action/leadsV3 + 实车标注红灯点 |
+| P2 | 雷达 track 切换 588 次 | capture 采 leadOne.vLeadK/切换瞬间 modelProb，评估长期稳定性 |
+| P2 | disengage 'other' 原因 | 出车时复现一次抓 buttonEvents/状态 |
