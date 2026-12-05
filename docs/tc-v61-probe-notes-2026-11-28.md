@@ -14,7 +14,7 @@
 
 ---
 
-## 1. 源实现盘点（tc-v61 = 腾讯地图探针 App 的 HDLaneMatchResult 车道级数据）
+## 1. 源实现盘点（tc-v61 = 高德地图数据探针 App 的 HDLaneMatchResult 车道级数据）
 
 设计总纲：**设备端被动接收，每个新字段可选**——App 不发时全部降级 inert，pre-probe App 行为逐比特不变。
 
