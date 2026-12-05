@@ -180,3 +180,30 @@ route13=v0(06:52)、14/15=v1/v2、16=v2、17=v3(07:55)、18=v4a(08:14)、19=v4b(
 | 1 | 先补数据：v2_capture 增采 modelV2.action/leads v3，实车标注红灯点位后再定停线余量方案；核对 STOP_DISTANCE 与 radar dRel 原点 | — |
 | 3 | 先复测 v5 laneOff（已 0.07）；若仍偏右→试小 ki（如 stock 的 0.1 倍，带 anti-windup）或手动 lane 偏置 | ki 回调可能复现画龙，需 A/B |
 | 4 | session 门 1.3~1.9s 放行延迟：可评估放宽回 AccControlActive 单条件（原实现因 standstill-hold 误放行而收紧，改前需确认 standstill 场景） | 中；涉 standstill 控车语义 |
+
+---
+
+## 10. 修复部署（2026-12-05 10:06，commit 2914676c5，本地 byd-tici 未推送）
+
+### 10.1 修复 1：e2e catchup gate（问题 2+4）
+- 新增 `openpilot/selfdrive/controls/lib/e2e_catchup.py`（纯函数，无重依赖），`longitudinal_planner.py` 在 accel_boost 之后、candidates 仲裁之前调用。
+- 分档逻辑（仅"低于巡航 1m/s+ + 无前车 + 非 standstill + 模型无 shouldStop"窗口）：
+  - 模型未主动刹（a_e2e > -0.3）→ e2e 下限抬到 `self.a_cruise`，即 e2e 退出竞争、恢复 stock 的 min(mpc, cruise)（注：仅抬到 0 不够——e2e=0 仍会在 min 里赢过巡航正加速度，实测推演确认）；
+  - 模型轻刹（-1.2 ~ -0.3）→ 下限抬 0（coast，不压速度也不加速进弯）；
+  - 重刹 ≤-1.2 / shouldStop / 有前车 → 不干预；standstill 不干预（保持 2026-10-05 静止不自动起步决策）。
+- 离线验证（19/1a/1c rlog 全帧回放门函数）：4052 帧抬到巡航追赶、1123 帧抬 0 coast、3403 帧不变。
+- 单测 `test_e2e_catchup_gate.py` 9 例；controls 测试 26 passed（test_following_distance 因本机未编译 acados 收集失败，环境固有）。
+- 坑：本 fork radarState LeadData 字段是 `present` 不是 stock 的 `status`，首版补丁写错已修正（rlog 回放时发现）。
+
+### 10.2 修复 2：BYD 横向小积分（问题 3）
+- `latcontrol_torque.py:46`：byd ki 0 → **0.1×KI=0.015**（stock 0.15）。
+- 抗饱和：PIDController 积分钳位在输出限位内 + 既有 freeze_integrator（steeringPressed / vEgo<5 / safety limited）。
+- 预期：-0.07m 直道右偏置缓慢收敛（量级估算 ~30-60s 常值误差收敛）；若画龙复发，A/B 回退点就是这一行（0.1→0.0）。
+
+### 10.3 设备部署与验证
+- 部署前差异核对：设备文件 vs 本地 HEAD 仅差补丁块（今日 v1~v5 热补丁已在本地提交，无覆盖丢失）。
+- 备份：`/data/hotfix_backup_20261205/`（longitudinal_planner.py、latcontrol_torque.py）。
+- 上传 3 文件 → 设备 py_compile OK → import 验证（gate(-0.57,...)→0.0）→ 重启。
+- 重启后 manager 正常，pandad packet version mismatch 为最老 swaglog 已有的固有启动噪音；无新增 Traceback。
+- **回滚**：`cp /data/hotfix_backup_20261205/*.py /data/openpilot/openpilot/selfdrive/controls/lib/` + 重启。
+- 未推 origin/byd-tici，No-Go 门禁不变；下次出车重点复测：SET 后纵向响应、低于巡航追赶提速、直道 laneOff（v6 ki）、红灯停点（未改，预期不变）。
