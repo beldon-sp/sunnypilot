@@ -243,12 +243,13 @@ def test_firmware_blob_is_the_panda_fw_base_pair():
   with open(m.BOOTSTUB_PATH, "rb") as f:
     bootstub = f.read()
   assert hashlib.sha256(code).hexdigest() == m.FW_SHA256
-  assert len(code) == 57924
-  # pin the panda_fw_base@9d0a0046 DEBUG build by its embedded version string;
-  # verified running on the target car on 2026-11-19 (see flasher docstring)
-  assert b"DEV-9d0a0046-DEBUG" in code
+  assert len(code) == 58544
+  # pin the beldon-sp/panda@byd-09x@862fa334 RELAY=1 DEBUG build by its embedded
+  # version string (the in-car RELAY_ONLY fw; 9d0a0046 lineage predecessor was
+  # pinned here until the 26e454a11 relay blob swap)
+  assert b"DEV-862fa334-DEBUG-relay" in code
   assert hashlib.sha256(bootstub).hexdigest() == m.BOOTSTUB_SHA256
-  assert len(bootstub) == 14344
+  assert len(bootstub) == 14352
 
 
 def test_dfu_program_pair_erases_app_sectors_and_writes_both_images():
