@@ -16,7 +16,7 @@ from openpilot.system.ui.widgets.network import NavButton
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
 
-class CustomizationLayout(Widget):
+class NavigationSettingsLayout(Widget):
   def __init__(self, back_btn_callback: Callable):
     super().__init__()
     self._back_button = NavButton(tr("Back"))
