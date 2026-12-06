@@ -92,7 +92,6 @@ class VehicleStatusWidget(Widget):
       (tr("BSD radar"), bsd_status),
       (tr("Blind spot"), self._blindspot_text()),
       (tr("Model"), self._model_text()),
-      (tr("Sunnylink"), self._sunnylink_text()),
       (tr("Storage"), storage),
     ]
     self._last_refresh = time.monotonic()
@@ -114,13 +113,6 @@ class VehicleStatusWidget(Widget):
       if name:
         return str(name)
     return tr("Default")
-
-  @staticmethod
-  def _sunnylink_text() -> str:
-    # Show pairing state, not connectivity: the sidebar already shows ONLINE/OFFLINE.
-    if not ui_state.sunnylink_enabled:
-      return tr("Disabled")
-    return tr("Paired") if ui_state.sunnylink_state.is_paired() else tr("Unpaired")
 
   def _update_state(self):
     if time.monotonic() - self._last_refresh > REFRESH_INTERVAL:

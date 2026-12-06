@@ -105,8 +105,9 @@ class SidebarSP:
     y = HOME_BTN.y + (HOME_BTN.height - icon.height) / 2
     return icon, rl.Vector2(x, y), opacity
 
-  def _draw_metrics_w_sunnylink(self, rect: rl.Rectangle, _temp, _panda, _connect):
-    metrics = [_temp, _panda, _connect, self._sunnylink_status]
+  def _draw_metrics_sp(self, rect: rl.Rectangle, _temp, _panda, _connect):
+    # SUNNYLINK tile removed for byd-tici: sunnylink unused, SunnylinkEnabled defaults off
+    metrics = [_temp, _panda, _connect]
     start_y = int(rect.y) + METRIC_START_Y
     available_height = max(0, int(HOME_BTN.y) - METRIC_MARGIN - METRIC_HEIGHT - start_y)
     spacing = available_height / max(1, len(metrics) - 1)
