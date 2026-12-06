@@ -207,6 +207,15 @@ class Car:
     self.params.put("CarParamsSPCache", cp_sp_bytes)
     self.params.put("CarParamsSPPersistent", cp_sp_bytes)
 
+    # ControlsReady (Cleared on every manager start AND onroad transition) is the
+    # signal pandad waits for before applying CarParams safety. Its only put lives
+    # in controls_update, which never runs when passive - a fresh boot into dashcam
+    # mode would strand the panda in ELM327 (no bridge, noOutput never applied).
+    # The CI.init ECU-knockout it guards is controls-only, so passive can signal
+    # right away.
+    if self.CP.passive:
+      self.params.put_bool("ControlsReady", True)
+
     self.v_cruise_helper = VCruiseHelper(self.CP, self.CP_SP)
 
     self.is_metric = self.params.get_bool("IsMetric")
