@@ -223,3 +223,10 @@ DFU 流程可救回。设备 CAN 引脚配置 UNO 与 DOS 完全一致，排除�
   `byd_long_bootstub.bin` + `byd_long_fw.bin.signed` 均入库；另注意 carrot 版
   python 库的 `p.health()` 带 health 版本校验、对 0.9.x 基线固件会抛
   RuntimeError——运行栈 health 走 C++ panda.cc（按回复长度分派三布局），不受影响。
+
+## RELAY_ONLY 构建记录（2026-12-06）
+
+- commit：panda_fw_base `862fa334`（tag `byd-relay-only`），`BYD_PARAM_RELAY_ONLY=4` 透明桥模式（详见 safety_byd.h 头注释 / openspec `add-byd-forward-only`）。
+- 构建命令：`RELAY=1 scons -j8 board/obj/panda.bin.signed board/obj/bootstub.panda.bin`（RELAY=1 时 `get_version()` 带 `-relay` 特征位，`byd_long_flasher._record_fw_version` 据此写 `BydFwVersion` 参数、`card.py` passive 据此门控 byd+RELAY_ONLY，否则回退 noOutput）。
+- 产物：版本 `DEV-862fa334-DEBUG-relay`，fw sha256 `a3de7288…`，bootstub sha256 `938d6bd3…`（同一次 scons 运行成对，入库 `byd_long_flasher`）。
+- 回滚件：`DEV-9d0a0046-DEBUG` 成对经 worktree 重构建复现原 sha（af5174fc/eefd4cc8），存 `~/Documents/op/fw_backups/byd-9d0a0046-pre-relay/`——构建确定性由此顺带验证。

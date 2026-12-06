@@ -17,6 +17,10 @@
 - dongle 上电时 BOOT0 采样行为不定：多次整机断电后仍进 DFU；app 写好后也见过直接以 app 枚举（`3801:ddcc`）。
 - **MCU 主动发起的 USB 状态变化（0xd1、dfu.reset 跳转）后，主机侧重新枚举可能很慢甚至需要一次真实断电**；另有证据表明并发干扰（pandad 的 DFU 恢复循环同时在敲同一设备）会加剧掉线。所有等待必须有界。
 
+> **修订（2026-12-06，刷 DEV-862fa334-DEBUG-relay 实录）**：上面"GPIO134 到不了 dongle、0xd1 才是正路"的判断在本机是**反的**——0xd1 从未成功（dongle 复位后直接回 app），而 `HARDWARE.recover_internal_panda()` 一次就出 `0483:df11`。且 flasher 的 app 模式 0xd1 尝试由 C++ `./pandad` 占着接口时发起，并发干扰会放大误判。可靠流程（本次实测）：kill 两个 pandad 进程 → `recover_internal_panda()` → 确认 DFU → 整机重启（fast boot 使 DFU 停驻）→ flasher 无条件走 DFU 直写配对 → 跳转 → 验签 + 写 `BydFwVersion`。
+>
+> 同轮修复一个 app 层遗留 bug（openspec `add-byd-forward-only`）：`ControlsReady` 只在 `controls_update` 置位，而 passive 下该函数永不执行——**旧版 noOutput 在"全新 boot 直进记录仪"时同样从未生效**，panda 实际停在 ELM327（这也部分解释了"自适应功能受限"的观感来源）。commit `338fdc417`；车上复验：冷 boot toggle=0 → pandaStates 35/param4/txBlocked=0，仪表无告警，原厂 ACC 正常。
+
 ## 三、pandad 的隐藏炸弹（已修）
 
 旧 `pandad.py` 启动循环对**所有** DFU 设备无条件 `PandaDFU(serial).recover()`：
