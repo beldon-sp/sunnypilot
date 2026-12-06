@@ -77,6 +77,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 本 fork 的 LFS 远端只读：新增二进制资产不能走 LFS，要在 `.gitattributes` 加 per-path 例外（`-filter -diff -merge -text`）提交为普通 blob。
 - 时区根修在 rootfs（`/etc/localtime → /usr/share/zoneinfo/Asia/Shanghai`），可存活 OTA。
 
+### 设备改动回灌仓库（原则）
+- 除一次性调试/验证外，**设备上做的任何改动都必须同步回本仓库**——否则重新刷机、换机或下次 OTA 的 `checkout --force` + `reset --hard` 会让改动丢失，设备与仓库漂移。
+- 落点对照：源码热修 → 对应模块（见「发布流程」）；环境变量 → `launch_env.sh`；参数默认值 → `common/params.py` + cereal 注册；panda / safety / AGNOS 侧 → `panda` 等子模块；rootfs 级（如时区）无法进 git 的，至少在 `docs/` 留可复现脚本或步骤。
+- 判断标准：改动是否需要在新设备/重刷后仍生效——是 → 必须回灌；仅服务当前排障 → 可不入仓。
+
 ### 发布流程
 push `byd-tici` → GitHub（beldon-sp/sunnypilot）→ CI 组装 stripped tree（`tools/release/build_stripped.sh`，仅 GNU cp；macOS 用 tar-pipe 等价）→ CNB 镜像 → 设备开机 fetch + scons 编译（除非有 prebuilt）→ OTA 安装。release 提交树是 CI 生成的 orphan commit；源码 commit 记录在设备 `/data/openpilot/git_src_commit`。**手动 scp 到 `/data/openpilot` 的热修会在下次重启被 `checkout --force` + `reset --hard` 抹掉**——持久修复必须走 push → CI → OTA。
 
