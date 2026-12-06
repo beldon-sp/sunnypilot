@@ -286,7 +286,12 @@ def main(exit_event: threading.Event | None = None):
   ws_uri = f"{SUNNYLINK_ATHENA_HOST}"
   conn_start = None
   conn_retries = 0
-  while (exit_event is None or not exit_event.is_set()) and sunnylink_ready(params):
+  while exit_event is None or not exit_event.is_set():
+    if not sunnylink_ready(params):
+      # Not ready at entry (disabled, or temp fault): park here. Returning would make
+      # manage respawn us (full interpreter + imports per cycle) indefinitely.
+      time.sleep(10)
+      continue
     try:
       if conn_start is None:
         conn_start = time.monotonic()
@@ -324,14 +329,7 @@ def main(exit_event: threading.Event | None = None):
         cloudlog.exception("sunnylinkd.main.exception")
 
     time.sleep(backoff(conn_retries))
-
-    # Sunnylink disabled/unregistered mid-session: wait in-process instead of
-    # exiting. Exiting makes manager respawn us (full interpreter + imports
-    # every cycle, ~65s loop observed on tici), burning CPU for nothing.
-    while not exit_event or not exit_event.is_set():
-      if sunnylink_ready(params):
-        break
-      time.sleep(10)
+    # mid-session disable/temp-fault handled by the loop-top park guard next iteration
 
 
 if __name__ == "__main__":

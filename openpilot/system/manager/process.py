@@ -192,16 +192,13 @@ class PythonProcess(ManagerProcess):
 class DaemonProcess(ManagerProcess):
   """Python process that has to stay running across manager restart.
   This is used for athena so you don't lose SSH access when restarting manager."""
-  def __init__(self, name, module, param_name, enabled=True):
+  def __init__(self, name, module, param_name, enabled=True, should_run=None):
     self.name = name
     self.module = module
     self.param_name = param_name
     self.enabled = enabled
+    self.should_run = should_run or (lambda started, params, CP: True)
     self.params = None
-
-  @staticmethod
-  def should_run(started, params, CP):
-    return True
 
   def start(self) -> None:
     if self.params is None:

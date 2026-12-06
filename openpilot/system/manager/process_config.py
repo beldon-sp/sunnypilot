@@ -240,7 +240,11 @@ procs = [
   PythonProcess("joystick", "openpilot.tools.joystick.joystick_control", and_(joystick, iscar)),
 
   # sunnylink <3
-  DaemonProcess("manage_sunnylinkd", "openpilot.sunnypilot.sunnylink.athena.manage_sunnylinkd", "SunnylinkdPid"),
+  # Gate on sunnylink_ready: unconditionally running let manage respawn a sunnylinkd that
+  # exits 0 the moment it sees not-ready (measured ~60% of a core in respawn churn on the
+  # BYD clone, SunnylinkEnabled=0, 2026-12-06). Manager re-evaluates every second, so
+  # enabling sunnylink in the UI starts it back without a manager restart.
+  DaemonProcess("manage_sunnylinkd", "openpilot.sunnypilot.sunnylink.athena.manage_sunnylinkd", "SunnylinkdPid", should_run=sunnylink_ready_shim),
   PythonProcess("sunnylink_registration_manager", "openpilot.sunnypilot.sunnylink.registration_manager", sunnylink_need_register_shim),
   PythonProcess("statsd_sp", "openpilot.sunnypilot.sunnylink.statsd", and_(always_run, sunnylink_ready_shim)),
 ]
