@@ -18,6 +18,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"BootCount", {PERSISTENT, INT}},
     {"BydBlinkerStalkSwap", {PERSISTENT, BOOL}},  // 1 = swap L/R stalk detents (Song Plus DM-i, see byd carstate)
     {"BydRadarGapGate", {PERSISTENT, INT}},      // 0=off, 1=clear-window, 2=+abort, 3=+lane discrimination (byd desire_helper_byd)
+    {"BydFwVersion", {PERSISTENT, STRING}},      // panda fw version recorded by byd_long_flasher; "-relay" token gates card.py's passive byd RELAY_ONLY selection
     {"BydRadarSlotTable", {PERSISTENT, INT}},    // 0=off, 1=display, 2=control (bus1 67ms slot table layer)
     {"CalibrationParams", {PERSISTENT, BYTES}},
     {"CameraDebugExpGain", {CLEAR_ON_MANAGER_START, STRING}},
