@@ -18,11 +18,17 @@
 
 ## 二、构建环境（Mac ARM64）
 
-> **持久化位置（2026-09-27 起）**：/tmp 重启会清空，构建树与工具链已复制到
-> `~/Documents/op/`：`panda_fw_base`（0.9.x 基线 + safety_byd.h，**日常改固件用这个**）、
-> `panda_fw_010`（0.10.x 基线备份）、`arm-tc`（交叉工具链）。
+> **源码权威来源（2026-12-06 起，openspec `relocate-byd-fw-branch`）**：BYD 固件源码链
+> （7287ff0c 基线 + 4 个 BYD 提交）已收编为 fork 分支 **`beldon-sp/panda@byd-09x`**
+> （tip `862fa334`，tag `byd-relay-only`，即当前在车固件构建提交，hash 与 DEV 版本
+> token 溯源一致）。构建树 = 仓库根 `panda-fw-build/`（panda submodule 的 git
+> worktree，检出 `byd-09x`）。**禁止在 submodule 本体 checkout `byd-09x`**——0.9.x
+> python 库缺 `PandaDFU`/`McuType` 等 master API，误切会碎掉 `from panda import` 的
+> 主机侧调用。
 > 重建固件：`export PATH="$HOME/Documents/op/arm-tc/bin:$HOME/.local/bin:$PATH"`
-> 后在 `~/Documents/op/panda_fw_base` 里执行第四节命令。
+> （Arm GNU Toolchain 13.2.rel1）后在 `panda-fw-build/` 里执行第四节命令。
+> 旧外部目录 `~/Documents/op/panda_fw_base`、`panda_fw_010` 退役为只读历史存档，
+> 不再作为构建入口；`arm-tc` 工具链继续保留使用。
 
 ### 1. 交叉编译工具链
 
@@ -55,11 +61,14 @@ uv tool install scons --force --with pycryptodome
 ### 3. 源码树
 
 ```bash
-git clone https://github.com/commaai/panda /tmp/panda_fw_base
-cd /tmp/panda_fw_base && git checkout 7287ff0c   # 0.9.x 基线（或 3dc2138 = 0.10.1 基线）
+# 一次性构建树建立（新环境按此三步；submodule 本体保持 master 检出不动）：
+git -C panda fetch origin '+refs/heads/byd-09x:refs/remotes/origin/byd-09x'
+git -C panda worktree add -b byd-09x ../panda-fw-build origin/byd-09x
+git -C panda worktree list        # 存活检查：deinit submodule 会连带销毁 worktree
+# 日常构建：cd panda-fw-build && git status 确认在 byd-09x tip（862fa334）
 ```
 
-部署树（/data/openpilot）里的 panda 目录**没有板级源码**（只有 obj 产物），必须从上游拉。
+部署树（/data/openpilot）里的 panda 目录**没有板级源码**（只有 obj 产物），固件源码一律从 `beldon-sp/panda@byd-09x` 分支获取。
 
 ## 三、byd 安全模式的移植
 
@@ -104,11 +113,13 @@ current_board = &board_dos;
 ## 四、构建命令
 
 ```bash
-export PATH="/tmp/arm-tc/bin:$HOME/.local/bin:$PATH"
-cd /tmp/panda_fw_base            # 或 /tmp/panda_fw_010
+export PATH="$HOME/Documents/op/arm-tc/bin:$HOME/.local/bin:$PATH"
+cd panda-fw-build                # 仓库根，submodule worktree（byd-09x 分支）
 scons -j8 board/obj/panda.bin.signed
+# 在车 RELAY_ONLY 版（对应 DEV-862fa334-DEBUG-relay）：
+RELAY=1 scons -j8 board/obj/panda.bin.signed board/obj/bootstub.panda.bin
 # 产物：board/obj/panda.bin.signed（DEV 签名，bootstub + app 签名链自洽）
-# board/obj/version 应显示 DEV-<commit>-DEBUG
+# board/obj/version 应显示 DEV-<commit>-DEBUG[-relay]
 ```
 
 只构建主固件可跳过 libpanda 测试组件（其依赖 `gcc-13` 裸命令，未装会 Error 127）。
@@ -170,7 +181,7 @@ DFU 流程可救回。设备 CAN 引脚配置 UNO 与 DOS 完全一致，排除�
 ### 3. 最终固件（当前在车运行）
 
 **0.9.x 基线（7287ff0c）+ UNO 强制 + byd 移植 + `USB_VID 0x3801`**
-（`board/config.h` 一行改动，源码树 /tmp/panda_fw_base）：
+（`board/config.h` 一行改动；源码树当时为外部 /tmp/panda_fw_base，现收编于 `beldon-sp/panda@byd-09x`）：
 
 > 2026-11-08 起在车固件升级为 `DEV-9d0a0046-DEBUG`：在 7287ff0c 之上追加
 > c5fcc9d9（byd 注册+板级配置）、fee17db6（BYD_PARAM_LONGITUDINAL 纵向移植
@@ -226,7 +237,25 @@ DFU 流程可救回。设备 CAN 引脚配置 UNO 与 DOS 完全一致，排除�
 
 ## RELAY_ONLY 构建记录（2026-12-06）
 
-- commit：panda_fw_base `862fa334`（tag `byd-relay-only`），`BYD_PARAM_RELAY_ONLY=4` 透明桥模式（详见 safety_byd.h 头注释 / openspec `add-byd-forward-only`）。
+- commit：`beldon-sp/panda@byd-09x` 分支 `862fa334`（tag `byd-relay-only`），`BYD_PARAM_RELAY_ONLY=4` 透明桥模式（详见 safety_byd.h 头注释 / openspec `add-byd-forward-only`）。
 - 构建命令：`RELAY=1 scons -j8 board/obj/panda.bin.signed board/obj/bootstub.panda.bin`（RELAY=1 时 `get_version()` 带 `-relay` 特征位，`byd_long_flasher._record_fw_version` 据此写 `BydFwVersion` 参数、`card.py` passive 据此门控 byd+RELAY_ONLY，否则回退 noOutput）。
 - 产物：版本 `DEV-862fa334-DEBUG-relay`，fw sha256 `a3de7288…`，bootstub sha256 `938d6bd3…`（同一次 scons 运行成对，入库 `byd_long_flasher`）。
 - 回滚件：`DEV-9d0a0046-DEBUG` 成对经 worktree 重构建复现原 sha（af5174fc/eefd4cc8），存 `~/Documents/op/fw_backups/byd-9d0a0046-pre-relay/`——构建确定性由此顺带验证。
+- 源码收编验证（2026-12-06，openspec `relocate-byd-fw-branch`）：BYD 提交链 push 至
+  `beldon-sp/panda@byd-09x`（hash 不变），仓库内 `panda-fw-build/` worktree 重建
+  `RELAY=1 scons`，`panda.bin.signed` 与 `bootstub.panda.bin` 双双与在库 blob 逐字节
+  一致（`cmp` 通过，版本串 `DEV-862fa334-DEBUG-relay`）；构建工具链
+  arm-none-eabi-gcc 13.2.1（Arm GNU Toolchain 13.2.rel1）。旧
+  `~/Documents/op/panda_fw_base` 自此后退役存档。
+
+## 后续固件迭代流程（2026-12-06 收编后）
+
+1. 在 `panda-fw-build/` worktree（分支 `byd-09x`）提交，commit 前缀沿用 `byd:`；
+   `git push origin byd-09x`（worktree 的 origin 即 `beldon-sp/panda`）。
+2. `RELAY=1 scons -j8 board/obj/panda.bin.signed board/obj/bootstub.panda.bin` 重建，
+   核对 `board/obj/version` 的 DEV token 随新 commit 变化。
+3. 替换 `openpilot/sunnypilot/selfdrive/pandad/byd_long_fw.bin.signed` 与
+   `byd_long_bootstub.bin`，同步更新 `byd_long_flasher.py` 的
+   `FW_SHA256`/`BOOTSTUB_SHA256` 及 `test_byd_long_flasher.py` 的版本串/字节数断言。
+4. 车上 DFU 成对刷（第七节流程），验 `BydFwVersion` 参数与 safety@35 行为。
+5. 本文档追加一行构建记录（commit / 版本串 / sha / tag）。
