@@ -1,0 +1,1332 @@
+{
+ "builds": {
+  "212f297a7bf1": 129
+ },
+ "wall_times": [
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 13,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425528834834584
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 14,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425588822461854
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 15,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425648822332951
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 16,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425708841145162
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 17,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425768819391576
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 18,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425828921735413
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 19,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425888826753659
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 20,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796425948822080953
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 21,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426008852893292
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 22,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426069642015036
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 23,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426129433955526
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 24,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426188834366328
+  },
+  {
+   "route": "00000013--a9cb28cb1c",
+   "idx": 25,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426248919162429
+  },
+  {
+   "route": "00000014--737c377af4",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426382680843433
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1792079930804563891
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426517065494876
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 10,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427058120441212
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 11,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427118106740767
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 12,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427177586706358
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426577216042779
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426637221688343
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426697222236368
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426757279793546
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426817301842563
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426877205293701
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426937232674720
+  },
+  {
+   "route": "00000015--d99af5428d",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796426998114584315
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427290654767701
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427350920111087
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 10,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427891043253358
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 11,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427950994729829
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 12,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428010798758731
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 13,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428070913087334
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 14,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428131005087235
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 15,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428190791617624
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 16,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428250904901301
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 17,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428310902315302
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 18,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428370826068543
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 19,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428430826419057
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427410925255307
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427470947676146
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427531025215984
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427591015899911
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427650925863642
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427711096586251
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427770850036901
+  },
+  {
+   "route": "00000016--7e7685c8bd",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796427830883913125
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428502596380954
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428562916085159
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 10,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429103496798598
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 11,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429163791415231
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 12,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429223492163370
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 13,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429282879073870
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 14,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429342925998005
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 15,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429403606068079
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 16,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429463317591426
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 17,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429523434785254
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 18,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429582936621352
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428622919157283
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428682936983173
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428743118590797
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428803638097267
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428863031760387
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428923554010319
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796428983563012499
+  },
+  {
+   "route": "00000017--5c73d1153e",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429042928826985
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429646102329285
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429706416724848
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429766423348037
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429826421031049
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429886440902251
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796429946457259664
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430006524870759
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430066436519258
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430126489915861
+  },
+  {
+   "route": "00000018--288efa23da",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430186521916743
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430226383874059
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430286714311022
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 10,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430826525799476
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 11,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430886525900662
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 12,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430946724714319
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 13,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431006469635092
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 14,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431066522819000
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 15,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431126524469472
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 16,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431186914377872
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 17,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431246524691491
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 18,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431306625164218
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 19,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431366624556370
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430346623993869
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 20,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431426636723666
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430406423975410
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430466433845486
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430526415424867
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430586345876639
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430646423322395
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430706417244963
+  },
+  {
+   "route": "00000019--68a2630cdc",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796430766428837915
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1792079930859745662
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431549987044004
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 10,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432090007206623
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 11,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432149974296735
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 12,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432209984496723
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 13,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432269996868770
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 14,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432330022229047
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 15,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432390033371793
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 16,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432450380864389
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431609944778200
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431669881537723
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431729801056137
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431790118060215
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431850022598558
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431910022061538
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796431969902129466
+  },
+  {
+   "route": "0000001a--83f8825c46",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432030033428784
+  },
+  {
+   "route": "0000001b--c2fd44eb5a",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432547073422189
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 0,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432610824126078
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 1,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432671006552353
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 10,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433211067103239
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 11,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433271010203483
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 12,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433331017149641
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 13,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433391025492100
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 2,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432730951834321
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 3,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432790921011349
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 4,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432851014229673
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 5,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432911019376419
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 6,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796432971024892203
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 7,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433031027702066
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 8,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433091545550716
+  },
+  {
+   "route": "0000001c--55b6dde7d6",
+   "idx": 9,
+   "gitSrcCommit": "",
+   "gitCommitDate": "'1796310178 2026-12-03 15:02:58 +0000'",
+   "gitBranch": "byd-tici",
+   "version": "2026.003.000",
+   "driveWallTimeNanos": 1796433151238363041
+  }
+ ],
+ "process_down": {},
+ "proc_transitions": [],
+ "alert_types": {
+  "gasPressedOverride/overrideLongitudinal": 1399,
+  "steerOverride/overrideLateral": 4568,
+  "laneTurnLeft/warning": 705,
+  "laneTurnRight/warning": 2295,
+  "wrongGear/softDisable": 282,
+  "startupMaster/permanent": 392,
+  "steerUnavailable/permanent": 204,
+  "pcmEnable/enable": 21,
+  "reverseGear/userDisable": 40,
+  "reverseGear/permanent": 565,
+  "e2eChime/permanent": 212,
+  "wrongCarMode/userDisable": 7,
+  "preLaneChangeRight/warning": 139,
+  "laneChange/warning": 704,
+  "laneChangeRoadEdge/warning": 23,
+  "preLaneChangeLeft/warning": 15,
+  "calibrationIncomplete/permanent": 769,
+  "calibrationIncomplete/noEntry": 30,
+  "laneChangeBlocked/warning": 22
+ },
+ "alert_texts": {
+  "正在左转 | ": 705,
+  "正在右转 | ": 2295,
+  "openpilot 即将脱离 | 挡位不在 D 挡": 177,
+  "请立即接管控制 | 挡位不在 D 挡": 105,
+  "警告：当前分支未经测试 | byd-tici": 392,
+  "LKAS 故障：重新启动车辆后才能启用 | ": 204,
+  "请立即接管控制 | 倒挡": 40,
+  "倒车\n挡位 | ": 565,
+  "确认安全后向右打方向开始变道 | ": 139,
+  "正在变道 | ": 704,
+  "无法变道：检测到道路边缘 | ": 23,
+  "确认安全后向左打方向开始变道 | ": 15,
+  "校准中: 0% | 需以 24 km/h 以上车速行驶": 286,
+  "openpilot 不可用 | 校准进行中": 30,
+  "校准中: 1% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 2% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 3% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 4% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 5% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 6% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 7% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 8% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 9% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 10% | 需以 24 km/h 以上车速行驶": 52,
+  "校准中: 11% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 12% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 13% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 14% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 15% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 16% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 17% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 18% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 19% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 20% | 需以 24 km/h 以上车速行驶": 5,
+  "校准中: 21% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 22% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 23% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 24% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 25% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 26% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 27% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 28% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 29% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 30% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 31% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 32% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 33% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 34% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 35% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 36% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 37% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 38% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 39% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 40% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 41% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 42% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 43% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 44% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 45% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 46% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 47% | 需以 24 km/h 以上车速行驶": 169,
+  "校准中: 48% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 49% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 50% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 51% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 52% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 53% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 54% | 需以 24 km/h 以上车速行驶": 15,
+  "校准中: 55% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 56% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 57% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 58% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 59% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 60% | 需以 24 km/h 以上车速行驶": 5,
+  "校准中: 61% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 62% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 63% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 64% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 65% | 需以 24 km/h 以上车速行驶": 5,
+  "校准中: 66% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 67% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 68% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 69% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 70% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 71% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 72% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 73% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 74% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 75% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 76% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 77% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 78% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 79% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 80% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 81% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 82% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 83% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 84% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 85% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 86% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 87% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 88% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 89% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 90% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 91% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 92% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 93% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 94% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 95% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 96% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 97% | 需以 24 km/h 以上车速行驶": 2,
+  "校准中: 98% | 需以 24 km/h 以上车速行驶": 3,
+  "校准中: 99% | 需以 24 km/h 以上车速行驶": 2,
+  "检测到盲区有车辆 | ": 22
+ },
+ "onroad_events": {},
+ "soft_disable_sources": {
+  "wrongGear/softDisable": 210
+ },
+ "state_counter": {
+  "enabled": 13950,
+  "overriding": 8218,
+  "softDisabling": 210,
+  "disabled": 51349
+ },
+ "imu_stats": {
+  "accel_msgs": 6797,
+  "gyro_msgs": 6592,
+  "accel_max": 19.4283986389637,
+  "gyro_max": 0.6629415024071932,
+  "accel_bad": 0,
+  "gyro_bad": 0,
+  "sources": {
+   "lsm6ds3trc": 13389
+  }
+ },
+ "log_errors": {},
+ "locationd_flags": {},
+ "segments": 130,
+ "bad_segments": []
+}
