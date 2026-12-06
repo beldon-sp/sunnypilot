@@ -83,7 +83,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 判断标准：改动是否需要在新设备/重刷后仍生效——是 → 必须回灌；仅服务当前排障 → 可不入仓。
 
 ### 发布流程
-push `byd-tici` → GitHub（beldon-sp/sunnypilot）→ CI 组装 stripped tree（`tools/release/build_stripped.sh`，仅 GNU cp；macOS 用 tar-pipe 等价）→ CNB 镜像 → 设备开机 fetch + scons 编译（除非有 prebuilt）→ OTA 安装。release 提交树是 CI 生成的 orphan commit；源码 commit 记录在设备 `/data/openpilot/git_src_commit`。**手动 scp 到 `/data/openpilot` 的热修会在下次重启被 `checkout --force` + `reset --hard` 抹掉**——持久修复必须走 push → CI → OTA。
+push `byd-tici` → GitHub（beldon-sp/sunnypilot）→ CI 组装 stripped tree（`tools/release/build_stripped.sh`，仅 GNU cp；macOS 用 tar-pipe 等价）→ CNB 镜像 → 设备开机 fetch + scons 编译（除非有 prebuilt）→ OTA 安装。**手动 scp 到 `/data/openpilot` 的热修会在下次重启被 `checkout --force` + `reset --hard` 抹掉**——持久修复必须走 push → CI → OTA。
+
+- **设备/CNB → 源码 commit 的反查**：release 提交树是 CI 生成的 orphan commit，其 SHA 在源码仓库不存在，不能用来定位版本；权威映射是 stripped tree 根目录的两个文件（`build_stripped.sh` 写入后随 release 推到 CNB、被设备 fetch 到 `/data/openpilot/`）：
+  - `git_src_commit`：release 构建时源码仓库（GitHub `byd-tici`）HEAD 的 40 位 hex SHA（`echo -n` 写入，无换行）。反查：在源码仓库 `git log -1 $(cat /data/openpilot/git_src_commit)`。
+  - `git_src_commit_date`：该源码 commit 的 `%ct %ci`（epoch 秒 + 带时区的提交时间），用于与 push 时间快速对照、判断设备落后多少。
+  - 消费方：loggerd 编译时读这两个文件嵌入 bootlog（`openpilot/system/loggerd/logger.cc` 的 `setGitSrcCommit`/`setGitSrcCommitDate`）；Jenkinsfile chestnut-stresstest 也靠 `git show FETCH_HEAD:git_src_commit` 把 nightly release 解回源码 commit。
 
 ### 调试要点（详见 `debug_docs/2026-12-05-byd-lateral-longitudinal-debug.md`）
 - swaglog 在设备 `/data/log/swaglog.NNNN`，每 60s 轮转且文件号不按 boot 单调；GPS 校时会让绝对时间失真——跨 boot 不用时间戳对齐，用文件 mtime + 文件内 created 连续性。
