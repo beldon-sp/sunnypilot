@@ -12,6 +12,7 @@ from opendbc.car.structs import car
 from openpilot.common.params import Params
 from openpilot.common.raw_params import get_int_param
 from opendbc.car.byd.radar_interface import SLOT_TABLE_DEFAULT, SLOT_TABLE_LEVEL_MAX
+from opendbc.car.byd.values import BydSafetyFlags
 from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper, PeriodicGC
 from openpilot.common.swaglog import cloudlog, ForwardingHandler
 
@@ -153,7 +154,17 @@ class Car:
     self.CP.passive = not controller_available or self.CP.dashcamOnly
     if self.CP.passive:
       safety_config = structs.CarParams.SafetyConfig()
-      safety_config.safetyModel = structs.CarParams.SafetyModel.noOutput
+      # BYD mirror harness: the stock camera/radar ACC domain (bus2) only reaches
+      # the car through byd_fwd_hook, so noOutput faults the stock ADAS
+      # ("自适应功能受限" + 0x316 gap latches EPS TorqueFailed). RELAY_ONLY keeps the
+      # panda a transparent bus0<->bus2 Y-wire with all host TX firmware-rejected.
+      # Gated on the flashed firmware advertising it - byd@35 without the flag
+      # would allow OP TX in passive, which is worse than noOutput.
+      if self.CP.brand == "byd" and "relay" in (self.params.get("BydFwVersion") or ""):
+        safety_config.safetyModel = structs.CarParams.SafetyModel.byd
+        safety_config.safetyParam = int(BydSafetyFlags.RELAY_ONLY)
+      else:
+        safety_config.safetyModel = structs.CarParams.SafetyModel.noOutput
       self.CP.safetyConfigs = [safety_config]
 
     if self.CP.secOcRequired:

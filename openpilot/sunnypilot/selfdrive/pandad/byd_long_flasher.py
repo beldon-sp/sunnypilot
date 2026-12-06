@@ -61,12 +61,17 @@ from openpilot.common.swaglog import cloudlog
 
 FW_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "byd_long_fw.bin.signed")
 BOOTSTUB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "byd_long_bootstub.bin")
-# panda_fw_base@9d0a0046 build (DEV-9d0a0046-DEBUG) - verified running on the
-# target car on 2026-11-19 (see module docstring). FW and bootstub MUST come
-# from the same scons run: the bootstub verifies the app signature, and the dev
-# bootstub is the only one that accepts a DEV-signed app.
-FW_SHA256 = "af5174fcf8e0f3f6faca28299903c4ce7c3e2781db403bfbe029c4d4348f75b6"
-BOOTSTUB_SHA256 = "eefd4cc8d513f8f44de43ea620e6fa16e05506066d2068d738e85c028fde7dd4"
+# panda_fw_base@862fa334 build (DEV-862fa334-DEBUG-relay): the 9d0a0046 lineage
+# (verified on the target car 2026-11-19) plus the BYD_PARAM_RELAY_ONLY safety
+# param (dashcam forward-only bus0<->bus2 bridge, all host TX rejected). Built
+# with RELAY=1 scons; the version token is recorded to the "BydFwVersion" param
+# by _record_fw_version() and gates card.py's passive byd safety selection.
+# FW and bootstub MUST come from the same scons run: the bootstub verifies the
+# app signature, and the dev bootstub is the only one that accepts a DEV-signed
+# app. NOT yet road-verified: bench T1-T5 + on-car checks in
+# openspec/changes/add-byd-forward-only/tasks.md (4.x/5.x) before release.
+FW_SHA256 = "a3de7288cf005ef40e7aced5c623c836e1a55e0b7c18b0b408bbe204c873ab95"
+BOOTSTUB_SHA256 = "938d6bd35fc571c50fbfdc70dfe8c3021343f1eaee2e51e666cd13d32f62ccc1"
 BYD_LEGACY_HW_TYPES = (b'\x05', b'\x06')  # uno, dos
 DFU_ENTRY_WAIT_S = 25
 FLASH_EXIT_WAIT_S = 20
@@ -98,6 +103,19 @@ def _state_matches() -> bool:
     except Exception:
       pass
   return False
+
+
+def _record_fw_version(panda: Panda) -> None:
+  # card.py gates the byd+RELAY_ONLY passive safety on the "-relay" feature
+  # token in this string (fw_base SConscript: RELAY=1 build). A missing or
+  # stale param falls back to the old noOutput behavior, so flashing order
+  # never matters: an unsupported firmware can never be left in an active
+  # byd safety while openpilot believes it is passive.
+  try:
+    Params().put("BydFwVersion", panda.get_version())
+    cloudlog.info(f"BYD flasher: recorded panda fw version {panda.get_version()}")
+  except Exception:
+    cloudlog.exception("BYD flasher: cannot record panda fw version")
 
 
 def _record_state() -> None:
@@ -303,6 +321,7 @@ def _flash_panda(panda: Panda, blobs: dict, serial: str) -> None:
   expected_sig = Panda.get_signature_from_firmware(FW_PATH)
   if not panda.bootstub and panda.get_signature() == expected_sig:
     cloudlog.info("BYD panda already running longitudinal firmware")
+    _record_fw_version(panda)
     _record_state()
     return
 
@@ -335,6 +354,7 @@ def _flash_panda(panda: Panda, blobs: dict, serial: str) -> None:
       try:
         if not p.bootstub:
           if p.get_signature() == expected_sig:
+            _record_fw_version(p)
             _record_state()
             cloudlog.info("BYD longitudinal firmware flashed and verified")
             return
