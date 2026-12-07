@@ -95,16 +95,38 @@ class TestHubSnapshot:
     assert hub.replay_snapshot() == []
 
 
+class FakeGateParams:
+  """onroad 门控的 Params 替身（mate-poller-efficiency D5：权威源=IsOffroad param）"""
+
+  def __init__(self, value, raises=False):
+    self.value = value
+    self.raises = raises
+
+  def get(self, key):
+    if self.raises:
+      raise RuntimeError("params unreadable")
+    return self.value
+
+
 class TestHubServiceState:
-  def test_poller_age_and_onroad(self):
+  def test_poller_age(self):
     hub = Hub()
-    assert hub.poller_age() is None and hub.onroad() is None  # meta 未写入 = poller 没跑
-    hub.set_state("meta", {"frame": 7, "onroad": False})
+    assert hub.poller_age() is None  # meta 未写入 = poller 没跑过
+    hub.set_state("meta", {"frame": 7})
     age = hub.poller_age()
     assert age is not None and age < 1.0
+
+  def test_onroad_reads_is_offroad_param(self, monkeypatch):
+    # v6.5.1 起 onroad 权威源 = IsOffroad param（每次新建句柄，monkeypatch server.Params）
+    hub = Hub()
+    monkeypatch.setattr(server, "Params", lambda: FakeGateParams(None))
+    assert hub.onroad() is None  # 台架无 param 文件 = 未知（门控按 503 拒）
+    monkeypatch.setattr(server, "Params", lambda: FakeGateParams(b"1"))
     assert hub.onroad() is False
-    hub.set_state("meta", {"frame": 8, "onroad": True})
+    monkeypatch.setattr(server, "Params", lambda: FakeGateParams(b"0"))
     assert hub.onroad() is True
+    monkeypatch.setattr(server, "Params", lambda: FakeGateParams("junk"))
+    assert hub.onroad() is None
 
   def test_status_sections_snapshot_only(self):
     hub = Hub()
@@ -117,18 +139,48 @@ class TestHubServiceState:
     assert snap["data"]["panda"]["data"] == {"count": 0, "pandas": []}
     assert snap["data"]["radar"]["data"]["leadOne"]["status"] is False
 
-  def test_onroad_stale_meta_returns_unknown(self):
-    # v6.1（审查 ③）：poller 线程死后 meta 残留最后值，若停机时 offroad，
-    # offroad_only 门控会拿陈旧 False 放行——超 POLLER_STALE_S 未刷即视为未知
+  def test_onroad_param_unreadable_returns_unknown(self, monkeypatch):
+    # 门控对"读不到"的口径不变：宁可 503 拒也不放行（v6.1 审查③语义迁移到 param 源）
     hub = Hub()
+    monkeypatch.setattr(server, "Params", lambda: FakeGateParams(b"0", raises=True))
+    assert hub.onroad() is None
+
+  def test_onroad_independent_of_poller_liveness(self, monkeypatch):
+    # 空闲模式硬前提：poller 长眠（meta 永旧）时 onroad 仍判读正常
+    hub = Hub()
+    monkeypatch.setattr(server, "Params", lambda: FakeGateParams(b"1"))
     hub.set_state("meta", {"frame": 1, "onroad": False})
-    assert hub.onroad() is False
-    # 手动把 meta ts 拨旧（模拟 poller 死亡）
+    hub.snapshot["meta"]["ts"] = server.wallclock() - 3600  # 模拟睡眠 1 小时
+    assert hub.onroad() is False  # 不再 None——门控 503 锁死问题已消除
+
+
+class TestHubIdle:
+  def test_activity_hysteresis(self):
+    import time as _time
+    hub = Hub()
+    assert not hub.has_activity()  # 从未有客户端 → 启动即空闲
+    q = hub.add_client(server.ALL_KINDS)
+    assert hub.has_activity() and hub.wake_event.is_set()  # 连接置唤醒
+    hub.remove_client(q)
+    assert hub.has_activity()  # 断开后迟滞窗内仍活跃（吸收重连抖动）
+    hub._last_client_t = _time.monotonic() - server.IDLE_HOLD_S - 1
+    assert not hub.has_activity()
+
+  def test_add_client_wakes_poller(self):
+    hub = Hub()
+    hub.wake_event.clear()
+    hub.add_client(server.ALL_KINDS)
+    assert hub.wake_event.wait(timeout=0)  # 空闲中连接必须即时唤醒
+
+  def test_health_activity_state(self):
+    hub = Hub()
+    assert hub.activity_state() == "idle"  # 无客户端 = 正常待机，非故障
+    q = hub.add_client(server.ALL_KINDS)
+    assert hub.activity_state() == "stale"  # 有客户端但 meta 从未写入 = pass 停滞
+    hub.set_state("meta", {"frame": 1})
+    assert hub.activity_state() == "active"
     hub.snapshot["meta"]["ts"] = server.wallclock() - (server.POLLER_STALE_S + 0.5)
-    assert hub.onroad() is None  # 未知 → 门控按 503 拒
-    # 心跳恢复即回到正常三态
-    hub.set_state("meta", {"frame": 2, "onroad": False})
-    assert hub.onroad() is False
+    assert hub.activity_state() == "stale"  # 心跳停滞 = 真故障
 
 
 class TestWsAuth:

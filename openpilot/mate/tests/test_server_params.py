@@ -23,6 +23,7 @@ def _app() -> web.Application:
     web.get("/params", server.params_read_handler),
     web.get("/params/schema", server.params_schema_handler),
     web.post("/param_set", server.param_set_handler),
+    web.get("/health", server.health_handler),
   ])
   return app
 
@@ -285,6 +286,31 @@ class TestOffroadOnlyGate:
         resp = await client.post("/param_set", json={"name": "AutoLaneChangeTimer", "value": 1})
         assert resp.status == 200
         assert params_dir.get("AutoLaneChangeTimer") == 1
+      finally:
+        await client.close()
+
+    _run(body())
+
+  def test_gate_reads_param_not_poller_meta(self, params_dir, monkeypatch):
+    # 空闲模式硬前提（D5）：poller 从未跑过（meta 缺失=旧实现必 503）时，
+    # 门控经 IsOffroad param 直读仍放行；/health 报 idle 且 ok
+    from openpilot.mate.server import Hub
+
+    # params_dir fixture 已把 server.Params 指到 tmp 目录，写入 IsOffroad=1 即可驱动门控
+    params_dir.put_bool("IsOffroad", True)
+    hub = Hub()
+    monkeypatch.setattr(server, "hub", hub)
+
+    async def body():
+      client = await _client()
+      try:
+        resp = await client.post("/param_set", json={"name": "Mads", "value": False})
+        assert resp.status == 200
+        resp = await client.get("/health")
+        assert resp.status == 200
+        data = await resp.json()
+        assert data["state"] == "idle" and data["ok"] is True
+        assert data["onroad"] is False
       finally:
         await client.close()
 

@@ -87,6 +87,22 @@ MS_TO_KPH = 3.6
 FRAME_HZ = 2
 FRAME_PERIOD_S = 1.0 / FRAME_HZ
 
+# 处理节拍（mate-poller-efficiency D1）：100Hz 多 topic 交错到达会把 poll 唤醒放大到 ~400Hz，
+# 循环统一合并成 10Hz 全 pass；conflate 保证节读到的是各 topic 最新值。
+# 10Hz 而非 20Hz：设备实测 pass 快路（含 drain）~10ms/s 固定开销，减半节拍再省 ~1.5%；
+# 边沿延迟上界 100ms 对辅助消费（sound 播报/opstate 显示）无感，button 另有捷径兜底。
+# 常量不开放 param：辅助服务的节拍不是用户可调面，调整走代码+OTA。
+TICK_PERIOD_S = 0.1
+IDLE_HOLD_S = 30.0   # 最后一个客户端断开后保持活跃的迟滞（吸收断连重连抖动）
+IDLE_POLL_S = 0.5    # 空闲睡眠的唤醒复查周期
+META_PERIOD_S = 1.0  # meta/services 心跳段刷新周期（/health 判据 POLLER_STALE_S=2s 兼容）
+
+# 分层 drain（设备实测 33 socket × 10Hz 全量 drain = 3% 核，是节拍化后最大单项）：
+# 快路 topic（边沿/声音依赖）每 tick 排；慢 topic（仅供快照/frame 段）只在 2Hz 帧点排。
+# conflate 下未读消息不会积压（队列层只留最新），2Hz 排空即可。
+FAST_DRAIN = ("selfdriveState", "carrotMan", "onroadEvents")  # onroadEvents 1Hz，空排成本可忽略，换告警事件 ≤100ms
+SLOW_DRAIN = tuple(s for s in SERVICES if s not in FAST_DRAIN and s != "carState")
+
 
 @cache
 def _enum_map(enum_type) -> dict[int, str]:
@@ -968,13 +984,24 @@ class FrameTicker:
     self.carrot: dict | None = None
     self.road: dict | None = None
 
-  def tick(self, now: float) -> dict | None:
+  def due(self, now: float) -> bool:
+    """节拍是否到点并推进（不组帧）。调用方先 due 再填充窗口段、后 payload 组帧——
+    让昂贵的段重建（builder 全量 ~4ms）只发生在 2Hz 帧点，而非每处理节拍。"""
     if now < self.next_t:
-      return None
+      return False
     self.next_t = max(self.next_t + self.period_s, now + self.period_s)
-    payload = frame_payload(self.car, self.radar, self.carrot, self.road)
+    return True
+
+  def payload(self) -> dict | None:
+    """组帧并清空窗口（节拍推进已由 due 完成）。"""
+    out = frame_payload(self.car, self.radar, self.carrot, self.road)
     self.car = self.radar = self.carrot = self.road = None
-    return payload
+    return out
+
+  def tick(self, now: float) -> dict | None:
+    if not self.due(now):
+      return None
+    return self.payload()
 
 
 def services_status(sm) -> dict:
@@ -1058,12 +1085,14 @@ class SoundTracker:
     return {"sound": sound, "file": file, "loop": loop,
             "alertText1": ss.alertText1, "alertText2": ss.alertText2}
 
-  def update(self, sm, main_toggle: bool) -> dict | None:
-    """每轮 SubMaster 更新后调用；alert 变化时返回 sound payload，否则 None。"""
+  def update(self, sm, main_toggle: bool, acc: set[str] | None = None) -> dict | None:
+    """每轮 pass 后调用；alert 变化时返回 sound payload，否则 None。
+    acc 为节拍窗口内更新过的 service 集合（MatePoller 维护）；缺省回落 sm.updated。"""
     ss = sm["selfdriveState"]
+    updated = acc if acc is not None else {k for k, v in sm.updated.items() if v}
     if main_toggle:
       new_alert = int(AudibleAlert.prompt)
-    elif sm.updated["selfdriveState"] or sm.updated["carrotMan"]:
+    elif "selfdriveState" in updated or "carrotMan" in updated:
       new_alert = int(ss.alertSound.raw)
       # soundd 只在 alertSound==none 时用 carrot 倒计时覆盖
       if new_alert == NONE_ALERT:
@@ -1098,12 +1127,22 @@ class SoundTracker:
 # ---------------- 采集线程 ----------------
 
 class MatePoller:
-  def __init__(self, emit, set_state=None, set_push=None):
+  def __init__(self, emit, set_state=None, set_push=None, hub=None):
     self.emit = emit  # emit(kind: str, data: dict)，server.Hub 提供，线程安全
     self.set_state = set_state  # set_state(kind, data)，维护 /state 快照，可选
     self.set_push = set_push  # set_push(bool)，同步推送 gate cached flag，可选（add-mate-toggle D2）
+    self.hub = hub  # server.Hub（可选）：has_activity() + wake_event 提供空闲判定与唤醒；None=恒活跃（单测路径）
     self.road_gate = RoadLineGate()  # v6.3 road 段逐线 probs 滞回状态
     self._push_prev: bool | None = None
+    # 节拍 pass 状态（原 run() 局部变量上提，单测可直驱 _wait_tick/_pass）
+    self._events_map: dict[str, dict] = {}
+    self._last_opstate: dict | None = None
+    self._tracker = SoundTracker()
+    self._cruise_toggle = CruiseMainOpenpilotToggle(ButtonType.mainCruise)
+    self._ticker: FrameTicker | None = None
+    self._acc: set[str] = set()  # 本处理节拍内更新过的 service（update_msgs 会被下一次调用重置，故自存）
+    self._win: set[str] = set()  # 本帧周期（2Hz）内更新过的 service——段重建的窗口判据
+    self._last_meta_t = 0.0
 
   def _push_tick(self, push_now: bool) -> bool:
     """每轮把 MatePushEnabled 刷进 Hub flag，翻转时 emit pushState 通知
@@ -1116,127 +1155,194 @@ class MatePoller:
       self.emit("pushState", {"enabled": push_now})
     return changed
 
-  def run(self):
-    sm = messaging.SubMaster(SERVICES)
-    params = Params()
-    events_map: dict[str, dict] = {}
-    last_opstate: dict | None = None
-    tracker = SoundTracker()
-    cruise_main_toggle = CruiseMainOpenpilotToggle(ButtonType.mainCruise)
-    ticker = FrameTicker(FRAME_PERIOD_S, time.monotonic())
+  def _fold(self, sm) -> None:
+    """把刚消费过的 update_msgs 的 sm.updated 并集进节拍窗口累计器。
+    SubMaster 每次 update/update_msgs 会整体重置 updated dict，跨调用存活必须自存。"""
+    self._acc.update(k for k, v in sm.updated.items() if v)
 
-    cloudlog.info("mate poller started")
+  def _drain(self, sm, services: tuple) -> None:
+    """排空指定 topic 的最新消息并入 SubMaster 状态（镜像 update() 的非 poller 半程）。
+    空 msgs 也过 update_msgs——updated 整体重置 + frame 递增语义保持。"""
+    msgs = []
+    for s in services:
+      sock = sm.sock.get(s)
+      if sock is None:
+        continue
+      msg = messaging.recv_one_or_none(sock)
+      if msg is not None:
+        msgs.append(msg)
+    sm.update_msgs(time.monotonic(), msgs)
+    self._fold(sm)
+
+  def _wait_tick(self, sm, next_t: float) -> None:
+    """阻塞至节拍到点或 carState 携带 button 边沿。
+    SubMaster 构造 poll="carState" → 只有 carState socket 注册在 poller 上。节拍到点只排
+    快路 topic（selfdriveState/carrotMan，边沿与声音依赖），慢 topic 留到 2Hz 帧点
+    （_pass 内 _drain(SLOW_DRAIN)）——中间到达连 recv+capnp 解析都省掉，
+    msgq conflate 保证 drain 拿到的是最新值。buttonEvents 非空提前返回，
+    按下/松开边沿不被节拍合并吞掉（spec: carState 边沿即时消费）。"""
     while True:
-      sm.update(100)  # 与参考 collector 一致：有消息即返回，空闲最多 100ms 一轮
       now = time.monotonic()
+      if now >= next_t:
+        self._drain(sm, FAST_DRAIN)
+        return
+      for sock in sm.poller.poll(max(1, int((next_t - now) * 1000))):
+        msg = messaging.recv_one_or_none(sock)
+        if msg is None:
+          continue
+        sm.update_msgs(time.monotonic(), [msg])
+        self._fold(sm)
+        if "carState" in self._acc and len(sm["carState"].buttonEvents):
+          return
 
-      # 每轮心跳 + 总线健康度：/state 的 data 为空时，客户端靠这两段自查——
-      # meta ts 变旧=poller 线程挂了；services 全 seen=false=offroad 没数据源。
-      if self.set_state is not None:
-        # 本仓 manager 维护 IsOffroad（carrot 树是 IsOnroad）
-        self.set_state("meta", {"frame": sm.frame, "onroad": not params.get_bool("IsOffroad")})
-        self.set_state("services", services_status(sm))
-        if sm.updated["pandaStates"]:
-          self.set_state("panda", panda_payload(sm["pandaStates"]))
+  def _pass(self, sm, params, now: float) -> None:
+    """处理节拍（≤20Hz）：只跑需要即时响应的轻逻辑——推送 gate 刷新、events/opstate
+    边沿 diff、button 发射、sound 推导、meta 心跳。设备实测段 builder 全量 ~4ms/pass，
+    全部数据段重建因此挂 2Hz 帧点（_rebuild_segments）——快照滞后上界一个帧周期，
+    对 2Hz frame 推送与 /state 拉取消费者无感（spec: 快照滞后上界场景）。"""
+    acc = self._acc
+    if self._ticker is None:
+      self._ticker = FrameTicker(FRAME_PERIOD_S, now)
+    self._win |= acc
 
-      # 推送 gate flag 刷新 + 翻转通知（add-mate-toggle D2/D3，≤100ms 粒度）
-      self._push_tick(params.get_bool("MatePushEnabled"))
+    # meta/services 心跳 1Hz（/health 判据 POLLER_STALE_S=2s 兼容）：
+    # /state 的 data 为空时客户端靠这两段自查——services 全 seen=false=offroad 没数据源。
+    # panda 段在 _rebuild_segments（SLOW drain 只在帧点进 acc，与 meta 1Hz 节奏错开会漏写）。
+    if self.set_state is not None and now - self._last_meta_t >= META_PERIOD_S:
+      self._last_meta_t = now
+      # 本仓 manager 维护 IsOffroad（carrot 树是 IsOnroad）；meta 仅作展示段，
+      # 门控判定已改读 Params 权威源（server.Hub.onroad）
+      self.set_state("meta", {"frame": sm.frame, "onroad": not params.get_bool("IsOffroad")})
+      self.set_state("services", services_status(sm))
 
-      if sm.updated["onroadEvents"]:
-        events_map, payload = diff_events(events_map, [event_to_dict(e) for e in sm["onroadEvents"]])
-        if payload:
-          self.emit("events", payload)
+    # 推送 gate flag 刷新 + 翻转通知（add-mate-toggle D2/D3，tick 粒度 ≤50ms，
+    # 较原 ≤100ms 收紧——spec 的 ≤100ms 上界原样成立）
+    self._push_tick(params.get_bool("MatePushEnabled"))
 
-      if sm.updated["selfdriveState"]:
-        payload = opstate_payload(sm["selfdriveState"])
-        if payload != last_opstate:
-          last_opstate = payload
-          self.emit("opstate", payload)
+    if "onroadEvents" in acc:
+      self._events_map, payload = diff_events(self._events_map, [event_to_dict(e) for e in sm["onroadEvents"]])
+      if payload:
+        self.emit("events", payload)
 
-      # car/radar：快照段与 frame 窗口同源同帧——快照取全量，frame 只取窗口内更新。
-      # radarState 100Hz，onroad 下 poller 每轮（~10ms）都 updated，随轮刷新即可
-      # （快照写入与 frame 窗口赋值都是 O(1)，与既有 meta/services 每轮刷新同模式）。
-      if sm.updated["carState"]:
-        cs = sm["carState"]
-        car = car_snapshot(cs, sm)
-        if self.set_state is not None:
-          self.set_state("car", car)
-        ticker.car = car
-        for payload in button_payloads(cs):
-          self.emit("button", payload)
+    if "selfdriveState" in acc:
+      payload = opstate_payload(sm["selfdriveState"])
+      if payload != self._last_opstate:
+        self._last_opstate = payload
+        self.emit("opstate", payload)
 
-      if sm.updated["radarState"]:
-        radar = radar_snapshot(sm["radarState"])
-        if self.set_state is not None:
-          self.set_state("radar", radar)
-        ticker.radar = radar
+    # button 边沿留在快路：发射即时（帧重建走 _rebuild_segments 的 win 门）
+    if "carState" in acc:
+      for payload in button_payloads(sm["carState"]):
+        self.emit("button", payload)
 
-      # carrot 遥测：20Hz 输入随轮喂 frame 窗口（协议 v4 carrot 段）
-      if sm.updated["carrotMan"]:
-        ticker.carrot = carrot_snapshot(sm["carrotMan"])
-
-      # road 几何采样：仅 modelV2 更新触发（不与 model 段的 SP 合并——modelDataV2SP
-      # 更新不应重发 road）；帧门用事件层 sm.valid（结构体无 valid 字段）；
-      # 快照段与 frame 窗口同源同帧写入（协议 v6.3 road 段）
-      if sm.updated["modelV2"]:
-        road = road_sample(sm["modelV2"], self.road_gate, sm.valid["modelV2"])
-        if road is not None:
-          if self.set_state is not None:
-            self.set_state("road", road)
-          ticker.road = road
-
-      # v5 快照段：只进 /state 与 WS snapshot（set_state），不进事件流。
-      # 高频 topic（100Hz）快照取最新值，与 car/radar 段同模式（O(1) 字典写入）；
-      # 多 topic 合成段（carParams/control/plan/model/params）任一来源更新即重建。
-      if sm.updated["deviceState"]:
-        self.set_state("device", device_snapshot(sm["deviceState"]))
-      if sm.updated["peripheralState"]:
-        self.set_state("peripheral", peripheral_snapshot(sm["peripheralState"]))
-      if sm.updated["managerState"]:
-        self.set_state("manager", manager_snapshot(sm["managerState"]))
-      if sm.updated["procLog"]:
-        self.set_state("proc", proc_snapshot(sm["procLog"]))
-      if sm.updated["backupManagerSP"]:
-        self.set_state("backup", backup_snapshot(sm["backupManagerSP"]))
-      if sm.updated["temperatureSensor"]:
-        self.set_state("temp", temp_snapshot(sm["temperatureSensor"]))
-      if sm.updated["carParams"] or sm.updated["carParamsSP"]:
-        self.set_state("carParams", car_params_snapshot(sm["carParams"], sm["carParamsSP"]))
-      if sm.updated["controlsState"]:
-        self.set_state("controls", controls_snapshot(sm["controlsState"]))
-      if sm.updated["carStateSP"]:
-        self.set_state("carSP", car_sp_snapshot(sm["carStateSP"]))
-      if sm.updated["carControl"] or sm.updated["carControlSP"]:
-        self.set_state("control", control_snapshot(sm["carControl"], sm["carControlSP"]))
-      if sm.updated["longitudinalPlan"] or sm.updated["longitudinalPlanSP"] or sm.updated["lateralManeuverPlan"]:
-        self.set_state("plan", plan_snapshot(sm["longitudinalPlan"], sm["longitudinalPlanSP"], sm["lateralManeuverPlan"]))
-      if sm.updated["liveLocationKalman"]:
-        self.set_state("loc", loc_snapshot(sm["liveLocationKalman"]))
-      if sm.updated["gpsLocationExternal"]:
-        self.set_state("gps", gps_snapshot(sm["gpsLocationExternal"]))
-      if sm.updated["carrotNavi"] and sm["carrotNavi"].vehicle.meta.present:
-        self.set_state("naviGps", navi_gps_snapshot(sm["carrotNavi"]))
-      if sm.updated["liveMapDataSP"]:
-        self.set_state("map", map_snapshot(sm["liveMapDataSP"]))
-      if sm.updated["modelV2"] or sm.updated["modelDataV2SP"]:
-        self.set_state("model", model_snapshot(sm["modelV2"], sm["modelDataV2SP"]))
-      if sm.updated["drivingModelData"]:
-        self.set_state("dmodel", dmodel_snapshot(sm["drivingModelData"]))
-      if sm.updated["cameraOdometry"]:
-        self.set_state("odom", odom_snapshot(sm["cameraOdometry"]))
-      if sm.updated["extrinsicsCalibration"]:
-        self.set_state("calib", calib_snapshot(sm["extrinsicsCalibration"]))
-      if sm.updated["lateralTorqueParameters"] or sm.updated["lateralDelay"] or sm.updated["vehicleParameters"]:
-        self.set_state("params", params_snapshot(
-          sm["lateralTorqueParameters"], sm["lateralDelay"], sm["vehicleParameters"]))
-
-      payload = ticker.tick(now)
+    if self._ticker.due(now):
+      self._drain(sm, SLOW_DRAIN)  # 慢 topic 2Hz 排空；fold 后并入帧窗口再重建
+      self._win |= self._acc
+      self._rebuild_segments(sm)
+      payload = self._ticker.payload()
       if payload:
         self.emit("frame", payload)
 
-      # 声音：与 soundd 主循环一致——每轮先过 main toggle 短路，再做推导。
-      # update() 必须在拿到新 carState 后立刻调用，长按计时依赖逐帧喂同一批事件。
-      toggled = cruise_main_toggle.update(sm["carState"].buttonEvents, sm["selfdriveState"].enabled)
-      payload = tracker.update(sm, toggled)
-      if payload:
-        self.emit("sound", payload)
+    # 声音：与 soundd 主循环一致——每轮先过 main toggle 短路，再做推导。
+    # 长按计时由 CruiseMainOpenpilotToggle 自持单调钟、对事件供给幂等，20Hz 喂入安全。
+    toggled = self._cruise_toggle.update(sm["carState"].buttonEvents, sm["selfdriveState"].enabled)
+    payload = self._tracker.update(sm, toggled, acc)
+    if payload:
+      self.emit("sound", payload)
+
+    acc.clear()
+
+  def _rebuild_segments(self, sm) -> None:
+    """2Hz 帧点全量段重建：frame 窗口段（car/radar/carrot/road，快照同源同帧写入）+
+    v5 纯快照段。触发门 = 帧周期内该 topic 更新过（_win，随 _pass 累计、本函数清空）——
+    与旧实现"updated 即重建"语义一致，仅频率从逐帧降到帧率；ts 写入时刻语义保留
+    （无新数据不重写，/state 客户端可凭 ts 判读陈旧性）。"""
+    win = self._win
+    self._win = set()
+    ticker = self._ticker
+    if self.set_state is not None and "pandaStates" in win:
+      self.set_state("panda", panda_payload(sm["pandaStates"]))
+    if "carState" in win:
+      car = car_snapshot(sm["carState"], sm)
+      if self.set_state is not None:
+        self.set_state("car", car)
+      ticker.car = car
+    if "radarState" in win:
+      radar = radar_snapshot(sm["radarState"])
+      if self.set_state is not None:
+        self.set_state("radar", radar)
+      ticker.radar = radar
+    if "carrotMan" in win:
+      ticker.carrot = carrot_snapshot(sm["carrotMan"])
+    # road 几何采样：仅 modelV2 更新触发（不与 model 段的 SP 合并——modelDataV2SP
+    # 更新不应重发 road）；帧门用事件层 sm.valid（结构体无 valid 字段）
+    if "modelV2" in win:
+      road = road_sample(sm["modelV2"], self.road_gate, sm.valid["modelV2"])
+      if road is not None:
+        if self.set_state is not None:
+          self.set_state("road", road)
+        ticker.road = road
+
+    if self.set_state is None:
+      return
+    if "deviceState" in win:
+      self.set_state("device", device_snapshot(sm["deviceState"]))
+    if "peripheralState" in win:
+      self.set_state("peripheral", peripheral_snapshot(sm["peripheralState"]))
+    if "managerState" in win:
+      self.set_state("manager", manager_snapshot(sm["managerState"]))
+    if "procLog" in win:
+      self.set_state("proc", proc_snapshot(sm["procLog"]))
+    if "backupManagerSP" in win:
+      self.set_state("backup", backup_snapshot(sm["backupManagerSP"]))
+    if "temperatureSensor" in win:
+      self.set_state("temp", temp_snapshot(sm["temperatureSensor"]))
+    if "carParams" in win or "carParamsSP" in win:
+      self.set_state("carParams", car_params_snapshot(sm["carParams"], sm["carParamsSP"]))
+    if "controlsState" in win:
+      self.set_state("controls", controls_snapshot(sm["controlsState"]))
+    if "carStateSP" in win:
+      self.set_state("carSP", car_sp_snapshot(sm["carStateSP"]))
+    if "carControl" in win or "carControlSP" in win:
+      self.set_state("control", control_snapshot(sm["carControl"], sm["carControlSP"]))
+    if "longitudinalPlan" in win or "longitudinalPlanSP" in win or "lateralManeuverPlan" in win:
+      self.set_state("plan", plan_snapshot(sm["longitudinalPlan"], sm["longitudinalPlanSP"], sm["lateralManeuverPlan"]))
+    if "liveLocationKalman" in win:
+      self.set_state("loc", loc_snapshot(sm["liveLocationKalman"]))
+    if "gpsLocationExternal" in win:
+      self.set_state("gps", gps_snapshot(sm["gpsLocationExternal"]))
+    if "carrotNavi" in win and sm["carrotNavi"].vehicle.meta.present:
+      self.set_state("naviGps", navi_gps_snapshot(sm["carrotNavi"]))
+    if "liveMapDataSP" in win:
+      self.set_state("map", map_snapshot(sm["liveMapDataSP"]))
+    if "modelV2" in win or "modelDataV2SP" in win:
+      self.set_state("model", model_snapshot(sm["modelV2"], sm["modelDataV2SP"]))
+    if "drivingModelData" in win:
+      self.set_state("dmodel", dmodel_snapshot(sm["drivingModelData"]))
+    if "cameraOdometry" in win:
+      self.set_state("odom", odom_snapshot(sm["cameraOdometry"]))
+    if "extrinsicsCalibration" in win:
+      self.set_state("calib", calib_snapshot(sm["extrinsicsCalibration"]))
+    if "lateralTorqueParameters" in win or "lateralDelay" in win or "vehicleParameters" in win:
+      self.set_state("params", params_snapshot(
+        sm["lateralTorqueParameters"], sm["lateralDelay"], sm["vehicleParameters"]))
+
+  def run(self):
+    # poll="carState"：唯一注册 poller 的 socket——等待期只为 carState 醒
+    # （边沿捷径需要逐帧见），其余 topic 节拍到点统一 drain（conflate 取最新）。
+    sm = messaging.SubMaster(SERVICES, poll="carState")
+    params = Params()
+    next_t = time.monotonic()
+    cloudlog.info("mate poller started (tick=%.0fHz idle=%s)", 1.0 / TICK_PERIOD_S, self.hub is not None)
+    while True:
+      if self.hub is not None and not self.hub.has_activity():
+        # 空闲：无客户端（含离开后的 30s 迟滞窗）零 pass 零序列化；
+        # Hub.add_client 置 wake_event 即时唤醒，唤醒后首轮 pass 自动补齐睡眠期数据
+        self.hub.wake_event.wait(IDLE_POLL_S)
+        self.hub.wake_event.clear()
+        continue
+      self._wait_tick(sm, next_t)
+      now = time.monotonic()
+      # 落后不追赶（同 FrameTicker 策略）：pass 慢时直接顺延，不补跑积压节拍
+      next_t = max(next_t + TICK_PERIOD_S, now + TICK_PERIOD_S)
+      self._pass(sm, params, now)

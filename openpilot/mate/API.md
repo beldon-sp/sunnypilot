@@ -673,13 +673,16 @@ sound 事件的配套音效。目录随语言设置切换（`sounds` / `sounds_c
 ### `GET /health`
 
 ```json
-{ "ok": true, "service": "mate", "uptime": 1234.5, "clients": 2,
+{ "ok": true, "state": "active", "service": "mate", "uptime": 1234.5, "clients": 2,
   "token_auth": false, "poller_age": 0.1, "onroad": false }
 ```
 
-不鉴权，供探活脚本使用。`poller_age`=meta 心跳距今秒数（`null`=poller 从未跑起来）；
-`ok` 现在等于「HTTP 服务在 + poller 心跳 < 2s」，光看 HTTP 200 不够，探活请断言 `ok`。
-`onroad` 透传 params `IsOnroad`，解释 `/state` 数据段为何缺失。
+不鉴权，供探活脚本使用。`state`（v6.5.1 起）三态：`active`=有客户端且采集新鲜；
+`idle`=无 WS/SSE 客户端（poller 空闲睡眠，**正常待机非故障**，`ok` 恒 true、不唤醒 poller）；
+`stale`=有客户端却采集停滞（真故障，`ok=false`）。`poller_age`=meta 心跳距今秒数
+（`null`=poller 从未跑起来；1Hz 更新）；`ok` = `state != "stale"`，光看 HTTP 200 不够，
+探活请断言 `ok`。`onroad` v6.5.1 起直读 params `IsOffroad`（权威源，与 poller 存活解耦，
+`null`=param 不可读=未知）。快照/事件新鲜度：edge ≤100ms（节拍）、快照段 ≤500ms（帧点）。
 
 ---
 

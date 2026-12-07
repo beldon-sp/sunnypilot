@@ -1,5 +1,6 @@
 import json
 import math
+import threading
 import time
 
 from openpilot.cereal import car, custom, log
@@ -850,3 +851,216 @@ class TestPushTick:
     poller = MatePoller(emit=lambda kind, data: None)
     assert poller._push_tick(True) is False
     assert poller._push_tick(False) is True  # set_push=None 时仍追踪 prev（纯 API 模式无副作用）
+
+
+# ---------------- 节拍架构（optimize-mate-poller-cpu） ----------------
+
+class FakePoller:
+  """msgq Poller 替身：按序返回预设 ready-socket 组，用尽后恒空。"""
+
+  def __init__(self):
+    self.rounds = []
+    self.calls = 0
+
+  def poll(self, timeout):
+    self.calls += 1
+    return self.rounds.pop(0) if self.rounds else []
+
+
+class TickSM:
+  """MatePoller._wait_tick/_pass/_drain 路径所需的 SubMaster 替身，update_msgs 镜像真实
+  语义（整体重置 updated、单槽最新值、valid/logMonoTime 记录）。inbox 按 service 提供
+  预置 Event 消息队列，配合 stub_recv 驱动 _drain。"""
+
+  def __init__(self, inbox=None, **messages):
+    base = {"carState": car.CarState.new_message(),
+            "selfdriveState": selfdrive_state(),
+            "selfdriveStateSP": custom.SelfdriveStateSP.new_message(),
+            "carrotMan": custom.CarrotMan.new_message(),
+            "onroadEvents": log.OnroadEvent.new_message()}
+    base.update(messages)
+    self._messages = base
+    self.services = list(base)
+    self.updated = dict.fromkeys(base, False)
+    self.seen = dict.fromkeys(base, False)
+    self.alive = dict.fromkeys(base, True)
+    self.valid = dict.fromkeys(base, True)
+    self.logMonoTime = dict.fromkeys(base, 0)
+    self.recv_time = dict.fromkeys(base, time.monotonic())
+    self.frame = 0
+    self.sock = {s: object() for s in base}
+    self.poller = FakePoller()
+    self._inbox = {k: list(v) for k, v in (inbox or {}).items()}
+    self.update_calls = 0
+
+  def __getitem__(self, key):
+    return self._messages[key]
+
+  def update_msgs(self, cur_time, msgs):
+    self.frame += 1
+    self.updated = dict.fromkeys(self.services, False)
+    for msg in msgs:
+      if msg is None:
+        continue
+      s = msg.which()
+      self.seen[s] = True
+      self.updated[s] = True
+      self._messages[s] = getattr(msg, s)
+      self.logMonoTime[s] = msg.logMonoTime
+      self.valid[s] = msg.valid
+
+  def update(self, timeout):
+    self.update_calls += 1
+    self.update_msgs(time.monotonic(), [])
+
+
+def stub_recv(monkeypatch, sm):
+  """按 sock 身份把 sm._inbox 预置消息喂给 _drain/唤醒路径"""
+  from openpilot.mate import poller as poller_mod
+
+  def _recv(sock):
+    for name, q in sm._inbox.items():
+      if sm.sock.get(name) is sock and q:
+        return q.pop(0)
+    return None
+  monkeypatch.setattr(poller_mod.messaging, "recv_one_or_none", _recv)
+
+
+class FakeParams:
+  def get_bool(self, key, block=False):
+    return False
+
+
+def cs_event(buttons=None, **kwargs):
+  cs = {"vEgo": 5.0, **kwargs}
+  if buttons:
+    cs["buttonEvents"] = buttons
+  return log.Event.new_message(carState=cs)
+
+
+class TestTickWait:
+  def test_wait_tick_idles_to_boundary(self, monkeypatch):
+    p = MatePoller(emit=lambda kind, data: None)
+    sm = TickSM()
+    stub_recv(monkeypatch, sm)
+    t0 = time.monotonic()
+    p._wait_tick(sm, t0 + 0.03)
+    assert time.monotonic() - t0 >= 0.02
+    assert p._acc == set()  # 无消息：updated 全重置、acc 空
+
+  def test_button_event_shortcut_returns_early(self, monkeypatch):
+    p = MatePoller(emit=lambda kind, data: None)
+    sm = TickSM()
+    stub_recv(monkeypatch, sm)
+    ev = cs_event(buttons=[{"type": "setCruise", "pressed": True}])
+    sm.poller.rounds = [[sm.sock["carState"]]]
+    sm._inbox["carState"] = [ev]
+    p._wait_tick(sm, time.monotonic() + 5.0)  # 远端边界：靠捷径而非超时返回
+    assert "carState" in p._acc
+    assert sm.seen["carState"]
+
+  def test_non_button_wakes_do_not_break_tick(self, monkeypatch):
+    p = MatePoller(emit=lambda kind, data: None)
+    sm = TickSM()
+    stub_recv(monkeypatch, sm)
+    ev = cs_event()  # buttonEvents 空
+    sm.poller.rounds = [[sm.sock["carState"]] for _ in range(10)]
+    sm._inbox["carState"] = [ev] * 10
+    t0 = time.monotonic()
+    p._wait_tick(sm, t0 + 0.02)
+    assert time.monotonic() - t0 >= 0.01  # 等满节拍，未被空帧打穿
+    assert "carState" in p._acc  # 数据已入，节拍照常用
+
+
+class TestPassGating:
+  def _mk(self, monkeypatch):
+    states, emitted = [], []
+    p = MatePoller(emit=lambda kind, data: emitted.append((kind, data)),
+                   set_state=lambda kind, data: states.append(kind))
+    sm = TickSM()
+    stub_recv(monkeypatch, sm)
+    return p, sm, states, emitted
+
+  # （_mk 带 monkeypatch 参数：_drain 走 recv 替身）
+
+  def test_segment_rebuild_deferred_to_frame_tick(self, monkeypatch):
+    # 10Hz 节拍只跑轻边缘；昂贵段重建挂 2Hz 帧点（win 跨 pass 累计）
+    p, sm, states, _ = self._mk(monkeypatch)
+    t = time.monotonic()
+    p._acc = {"carState"}
+    p._pass(sm, FakeParams(), t)
+    assert "car" not in states  # 未到帧点：不重建
+    assert "meta" in states  # meta 1Hz 在快路
+    p._acc = set()
+    p._pass(sm, FakeParams(), t + FRAME_PERIOD_S)
+    assert "car" in states  # 帧点到：win 里有 carState → 重建
+    for seg in ("controls", "control", "model", "plan", "loc"):
+      assert seg not in states  # 无更新不重建（ts 陈旧性可判读）
+    assert p._acc == set()
+
+  def test_offroad_window_semantics(self, monkeypatch):
+    # win 全空的帧点：无 frame；carrotMan 入窗后的下一帧点才出帧（协议 v4 语义保持）
+    p, sm, _, emitted = self._mk(monkeypatch)
+    t = time.monotonic()
+    p._pass(sm, FakeParams(), t)
+    p._acc = set()
+    p._pass(sm, FakeParams(), t + FRAME_PERIOD_S)  # 帧点 1：win 空
+    assert [k for k, _ in emitted] == []
+    p._acc = {"carrotMan"}
+    p._pass(sm, FakeParams(), t + FRAME_PERIOD_S + 0.01)
+    p._acc = set()
+    p._pass(sm, FakeParams(), t + 2 * FRAME_PERIOD_S + 0.01)  # 帧点 2
+    kinds = [k for k, _ in emitted]
+    assert kinds == ["frame"]
+    assert "carrot" in emitted[0][1]
+
+  def test_sound_gated_by_acc(self, monkeypatch):
+    p, sm, _, emitted = self._mk(monkeypatch)
+    sm._messages["selfdriveState"] = selfdrive_state(alertSound="warningImmediate")
+    now = time.monotonic()
+    p._acc = {"selfdriveState"}
+    p._pass(sm, FakeParams(), now)
+    sounds = [d for k, d in emitted if k == "sound"]
+    assert sounds and sounds[0]["sound"] == "warningImmediate"
+
+
+class TestRunLoopIdle:
+  def test_idle_sleeps_then_wakes_and_passes(self, monkeypatch):
+    from openpilot.mate import poller as poller_mod
+    sm = TickSM()
+
+    def fake_submaster(services, poll=None, **kw):
+      assert poll == "carState"
+      return sm
+
+    monkeypatch.setattr(poller_mod.messaging, "SubMaster", fake_submaster)
+    stub_recv(monkeypatch, sm)
+    monkeypatch.setattr(poller_mod, "Params", lambda *a: FakeParams())
+    wake = threading.Event()
+    wake.set()  # 模拟连接触发的唤醒
+
+    class Hub:
+      wake_event = wake
+
+      def __init__(self):
+        self.asks = 0
+
+      def has_activity(self):
+        self.asks += 1
+        return self.asks >= 2  # 首轮空闲，之后活跃
+
+    hub = Hub()
+    p = MatePoller(emit=lambda kind, data: None, set_state=lambda kind, data: None, hub=hub)
+    passes = []
+
+    def spy(sm_, params_, now_):
+      passes.append(now_)
+      if len(passes) >= 2:
+        raise KeyboardInterrupt
+    p._pass = spy
+    try:
+      p.run()
+    except KeyboardInterrupt:
+      pass
+    assert len(passes) == 2
+    assert not wake.is_set()  # 唤醒后清旗

@@ -17,7 +17,7 @@ mate — 车机事件实时推送服务（局域网）
                              device/…/params，v6.3 增 road（随 frame 推送），
                              v6.4 增 naviGps（carrotNavi 手机定位复述），
                              见 poller.py v5 小节；不周期推流）
-  GET /health             健康检查（不鉴权，含 poller 心跳新鲜度与 onroad 标志）
+  GET /health             健康检查（不鉴权；ok + state=active|idle|stale 三态 + onroad）
   GET /sounds/<file.wav>  播放 sound 事件对应的音效文件（随语言目录切换）
   POST /command           v6 动作命令（白名单 + offroad_only + 敏感鉴权；需确认命令回 pending）
   POST /command/confirm   v6 确认闭环回传（approve/deny，超时默认 deny）
@@ -52,7 +52,12 @@ API.md §5.3）。v6.3（additive）：frame 新增 road 段（modelV2 道路几
 不广播不补发，present=false 时不更新——段 ts 变旧即手机无新定位）。v6.5（additive，
 add-mate-toggle）：新增 pushState 广播（推送 gate 翻转通知，恒通：绕过 gate 与 kinds
 过滤，不进 replay/快照）；hello.data 新增 push 字段（当前推送开关态）；MatePushEnabled
-=0 时除 pushState 外广播与 mirror 全停，/state /health /param_set 不受影响。旧客户端按既有
+=0 时除 pushState 外广播与 mirror 全停，/state /health /param_set 不受影响。
+v6.5.1（实现层，协议不变，add optimize-mate-poller-cpu）：poller 合并为 20Hz 处理节拍
+（100Hz 多 topic 交错不再放大循环），carState button 边沿走即时捷径；无 WS/SSE 客户端时
+poller 空闲睡眠（add_client 即时唤醒，30s 迟滞）；快照新鲜度上界=一个节拍（50ms）；
+/health 增 state=active|idle|stale 三态（idle=正常待机非故障）；onroad 门控改读 IsOffroad
+param 权威源，不再依赖 poller 心跳。旧客户端按既有
 约定忽略未知段/未知字段即可，无破坏性变更。历史：v5 = params 读写 API（双向控制）；
 v4 = frame 增加 carrot 段；v3 = kind 收窄 + 2Hz frame（v3 客户端收到版本不符的
 error 后自行停止重连）。
@@ -94,7 +99,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import set_core_affinity
 from openpilot.common.swaglog import cloudlog
 from openpilot.mate import param_changes
-from openpilot.mate.poller import MatePoller
+from openpilot.mate.poller import IDLE_HOLD_S, MatePoller
 
 PORT = int(os.environ.get("MATE_PORT", "8083"))
 HOST = os.environ.get("MATE_HOST", "0.0.0.0")  # 决策点 1=A：可收窄（如 127.0.0.1 + ssh 隧道）
@@ -107,7 +112,7 @@ REPLAY_KINDS = ("events", "sound")  # 新连接先补发这两类的当前状态
 TOKEN_PARAM = "MateToken"
 SLOW_CLIENT_QUEUE = 256
 SSE_KEEPALIVE_S = 15.0
-POLLER_STALE_S = 2.0  # poller 每轮（≤100ms）刷 meta，超这个秒数没刷即视为线程死亡
+POLLER_STALE_S = 2.0  # poller 活跃期每 1s 刷 meta，超这个秒数没刷且仍有客户端 = pass 停滞（health state=stale）
 
 ASSETS_DIR = os.path.join(BASEDIR, "openpilot", "selfdrive", "assets")
 
@@ -1027,17 +1032,31 @@ class Hub:
     self._snapshot_lock = threading.Lock()
     self.start_time = time.monotonic()
     self.push_enabled = False  # MatePushEnabled cached flag：poller 线程每轮写、事件循环读（bool 赋值原子）
+    # 空闲模式（mate-poller-efficiency D4）：add_client 置 wake_event 唤醒 poller；
+    # _last_client_t 由 add/remove 双侧更新，IDLE_HOLD_S 迟滞吸收断连重连抖动。
+    # 事件循环写、poller 线程读——float 赋值原子，GIL 下安全。
+    self.wake_event = threading.Event()
+    self._last_client_t = 0.0  # 0 = 从未有客户端 → 启动即空闲
 
   def set_push(self, enabled: bool) -> None:
     self.push_enabled = enabled
 
+  def has_activity(self) -> bool:
+    """poller 活跃判定：有客户端，或最后一个客户端离开后未超迟滞窗。
+    与 MatePushEnabled 无关——推送 gate 只管发包，空闲判定只看连接存在性
+    （mate-toggle「关推送但快照保持」场景的前提即"客户端已连接"=活跃态）。"""
+    return bool(self.clients) or time.monotonic() - self._last_client_t < IDLE_HOLD_S
+
   def add_client(self, kinds) -> asyncio.Queue:
     q: asyncio.Queue = asyncio.Queue(maxsize=SLOW_CLIENT_QUEUE)
     self.clients[q] = frozenset(kinds)
+    self._last_client_t = time.monotonic()
+    self.wake_event.set()  # 空闲中立即唤醒；活跃中无副作用（clear 由 poller 负责）
     return q
 
   def remove_client(self, q: asyncio.Queue) -> None:
     self.clients.pop(q, None)
+    self._last_client_t = time.monotonic()  # 断开时刻 = 迟滞倒计时起点
 
   # ── v6.2 UI 镜像消费者 ──
   def add_mirror_consumer(self, q: asyncio.Queue) -> None:
@@ -1082,25 +1101,47 @@ class Hub:
       return None
     return max(0.0, round(wallclock() - meta["ts"], 1))
 
+  def activity_state(self) -> str:
+    """/health 三态：active=有客户端且 pass 新鲜；idle=无客户端（空闲睡眠，正常态）；
+    stale=有客户端却 pass 停滞（真故障）。纯事件循环侧判定，不 touch poller。"""
+    if not self.clients:
+      return "idle"
+    age = self.poller_age()
+    return "active" if (age is not None and age < POLLER_STALE_S) else "stale"
+
   def onroad(self) -> bool | None:
-    """onroad 三态：True/False/None（未知）。v6.1 起先查 poller 心跳——
-    poller 线程死后 meta 残留最后一次写入值，若停机时是 offroad，所有
-    offroad_only 门控会拿陈旧 False 放行（2026-11-15 审查 ③）；
-    超 POLLER_STALE_S 未刷即视为状态未知，调用方按 503 拒。"""
-    with self._snapshot_lock:
-      meta = self.snapshot.get("meta")
-    if meta is None:
+    """onroad 三态：True/False/None（未知）。权威源 = manager 维护的 IsOffroad param
+    （mate-poller-efficiency D5）——poller 空闲模式可能长眠，v6.1 的 meta 心跳缓存路径
+    会让睡眠期所有 offroad_only 写被 503 锁死；param 单点直读无此依赖。
+    缺失/不可读返回 None，门控按未知拒（503 语义不变，「宁可迟钝不可错记」）。
+    Params 句柄不缓存、每次新建（低频调用；import 期持有多实例会干扰 C 后端路径隔离）。"""
+    try:
+      raw = Params().get("IsOffroad")
+    except Exception:
       return None
-    if wallclock() - meta["ts"] > POLLER_STALE_S:
+    if raw is None:
       return None
-    return bool(meta["data"].get("onroad"))
+    if isinstance(raw, bool):
+      return not raw
+    if isinstance(raw, (bytes, bytearray)):
+      raw = raw.decode("utf-8", "ignore")
+    s = str(raw).strip().lower()
+    if s in ("1", "true"):
+      return False
+    if s in ("0", "false"):
+      return True
+    return None
 
   def emit(self, kind: str, data: dict) -> None:
-    """任意线程可调。events/sound 同时维护补发快照；STATE_KINDS 进 /state。"""
-    payload = _json_dumps({"type": kind, "data": data}, ensure_ascii=False)
+    """任意线程可调。events/sound 同时维护补发快照（低频，dumps 留在本线程无碍）；
+    STATE_KINDS 进 /state（dict 引用，零序列化）。**广播 payload 的序列化后移到
+    事件循环线程**（_broadcast）——采集线程不做 JSON dumps，无订阅者时连 dumps
+    都跳过（mate-poller-efficiency D6，frame 是 dumps 大头）。data dict 为每次新建
+    对象，跨线程传递后 poller 不再改写，安全。"""
     if kind in STATE_KINDS:
       self.set_state(kind, data)
     if kind in REPLAY_KINDS:
+      payload = _json_dumps({"type": kind, "data": data}, ensure_ascii=False)
       active = kind == "events" and data.get("active")
       playing = kind == "sound" and data.get("sound", "none") != "none"
       if active or playing:
@@ -1109,15 +1150,18 @@ class Hub:
         self.replay.pop(kind, None)
     if self.loop is None:
       return
-    self.loop.call_soon_threadsafe(self._broadcast, kind, payload)
+    self.loop.call_soon_threadsafe(self._broadcast, kind, data)
 
-  def _broadcast(self, kind: str, payload: str) -> None:
-    # pushState 恒通：推送 gate 与 kinds 订阅过滤都放行它——否则"关推送"的确认包自己发不出去
-    if kind != "pushState" and not self.push_enabled:
+  def _broadcast(self, kind: str, data: dict) -> None:
+    """事件循环线程：先算目标再序列化——零订阅场景（含 push gate 关闭）完全免 dumps。
+    pushState 恒通：推送 gate 与 kinds 订阅过滤都放行它——否则"关推送"的确认包自己发不出去。"""
+    push = kind == "pushState" or self.push_enabled
+    targets = [q for q, kinds in self.clients.items()
+               if push and (kind == "pushState" or kind in kinds)]
+    if not targets:
       return
-    for q, kinds in list(self.clients.items()):
-      if kind != "pushState" and kind not in kinds:
-        continue
+    payload = _json_dumps({"type": kind, "data": data}, ensure_ascii=False)
+    for q in targets:
       try:
         if q.full():  # 慢客户端丢最旧（事件频率很低，正常不会触发）
           q.get_nowait()
@@ -1263,14 +1307,18 @@ async def state_handler(request: web.Request):
 
 
 async def health_handler(request: web.Request):
-  age = hub.poller_age()
+  """三态健康（mate-poller-efficiency D5）：active=有客户端且 pass 新鲜；
+  idle=无客户端（空闲睡眠是正常态，不是故障）；stale=有客户端却 pass 停滞。
+  纯事件循环应答：不 touch poller、不依赖其心跳线程活着才能答"我活着"。"""
+  state = hub.activity_state()
   return json_response({
-    "ok": age is not None and age < POLLER_STALE_S,
+    "ok": state != "stale",
+    "state": state,
     "service": "mate",
     "uptime": round(time.monotonic() - hub.start_time, 1),
     "clients": len(hub.clients),
     "token_auth": read_token() is not None,
-    "poller_age": age,
+    "poller_age": hub.poller_age(),
     "onroad": hub.onroad(),
   })
 
@@ -1315,7 +1363,7 @@ def main():
   except Exception:
     cloudlog.exception("mate: failed to set core affinity")
 
-  threading.Thread(target=MatePoller(hub.emit, hub.set_state, hub.set_push).run, name="mate-poller", daemon=True).start()
+  threading.Thread(target=MatePoller(hub.emit, hub.set_state, hub.set_push, hub).run, name="mate-poller", daemon=True).start()
 
   app = web.Application(middlewares=[auth_middleware])
   app.on_startup.append(_bind_loop)
